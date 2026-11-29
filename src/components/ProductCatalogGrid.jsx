@@ -14,6 +14,7 @@ export default function ProductCatalogGrid({ items, onEdit, onDelete, onAdd, onS
   const [brandFilter, setBrandFilter] = useState('All');
   const [sortField, setSortField] = useState('description');
   const [sortOrder, setSortOrder] = useState('asc'); // 'asc' or 'desc'
+  const [catalogPage, setCatalogPage] = useState(1);
   const [selectedItemMap, setSelectedItemMap] = useState({});
   const [syncing, setSyncing] = useState(false);
   const [showBrandManager, setShowBrandManager] = useState(false);
@@ -710,7 +711,7 @@ export default function ProductCatalogGrid({ items, onEdit, onDelete, onAdd, onS
               </tr>
             </thead>
             <tbody>
-              {filteredItems.map((item) => {
+              {filteredItems.slice((Math.min(catalogPage, Math.max(1, Math.ceil(filteredItems.length / 50))) - 1) * 50, Math.min(catalogPage, Math.max(1, Math.ceil(filteredItems.length / 50))) * 50).map((item) => {
                 const isSelected = !!selectedItemMap[item._id];
                 // Determine snapshot stock if available
                 const snapStock = item.inventorySnapshots?.inventory;
@@ -844,6 +845,18 @@ export default function ProductCatalogGrid({ items, onEdit, onDelete, onAdd, onS
               })}
             </tbody>
           </table>
+        )}
+        {filteredItems.length > 50 && (
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.5rem', padding: '0.75rem 1rem', borderTop: '1px solid var(--border-light)' }}>
+            <span style={{ fontSize: '0.78rem', color: 'var(--text-muted)' }}>
+              Showing {((Math.min(catalogPage, Math.max(1, Math.ceil(filteredItems.length / 50))) - 1) * 50) + 1}–{Math.min(filteredItems.length, Math.min(catalogPage, Math.max(1, Math.ceil(filteredItems.length / 50))) * 50)} of {filteredItems.length} products
+            </span>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
+              <button type="button" className="btn-secondary" disabled={catalogPage <= 1} onClick={() => setCatalogPage(p => Math.max(1, p - 1))} style={{ padding: '4px 10px', fontSize: '0.78rem' }}>Prev</button>
+              <span style={{ fontSize: '0.78rem', fontWeight: 700, padding: '0 6px' }}>Page {Math.min(catalogPage, Math.max(1, Math.ceil(filteredItems.length / 50)))} / {Math.max(1, Math.ceil(filteredItems.length / 50))}</span>
+              <button type="button" className="btn-secondary" disabled={catalogPage >= Math.max(1, Math.ceil(filteredItems.length / 50))} onClick={() => setCatalogPage(p => Math.min(Math.max(1, Math.ceil(filteredItems.length / 50)), p + 1))} style={{ padding: '4px 10px', fontSize: '0.78rem' }}>Next</button>
+            </div>
+          </div>
         )}
       </div>
 

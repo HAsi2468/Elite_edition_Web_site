@@ -7319,7 +7319,7 @@ export default function CommunicationPanel({ currentUser, onNavigateTab, initial
 
                     <ErrorBoundary fallback={<div style={{ padding: '1rem', color: '#dc2626', textAlign: 'center' }}>Unable to display messages. Please refresh.</div>}>
                       {(() => {
-                        if (loadingMessages) {
+                        if (loadingMessages && (!messages || messages.length === 0)) {
                           return <ChatStreamSkeleton count={5} />;
                         }
 

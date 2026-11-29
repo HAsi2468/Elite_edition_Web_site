@@ -456,7 +456,7 @@ export default function StitchingChallanPanel({ onNavigateToBilling }) {
             <h4 style={{ marginTop: '0.75rem', color: 'var(--text-primary)' }}>No Stitching Challans Found</h4>
             <p style={{ fontSize: '0.8rem', marginTop: 4 }}>Click "+ New Stitching Challan" to create your first PCH delivery challan.</p>
             <button onClick={openNew} className="btn-primary" style={{ marginTop: '1rem', padding: '0.5rem 1.2rem' }}>
-              <Plus size={14} /> Create PCH-1
+              <Plus size={14} /> New Stitching Challan
             </button>
           </div>
         ) : (

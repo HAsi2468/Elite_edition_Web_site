@@ -213,6 +213,9 @@ export const ROUTE_ALIASES = {
   'jobcards_challan': { tab: 'jobcards_challan', dept: 'digital_print' },
   'jobcards_fabric': { tab: 'jobcards_fabric', dept: 'digital_print' },
   'finance': { tab: 'ee_invoices', dept: 'elite_edition' },
+  'gst': { tab: 'ee_invoices', dept: 'elite_edition' },
+  'gstr1': { tab: 'ee_invoices', dept: 'elite_edition' },
+  'gstr3b': { tab: 'ee_invoices', dept: 'elite_edition' },
   'billing': { tab: 'ee_invoices', dept: 'elite_edition' },
   'invoices': { tab: 'ee_invoices', dept: 'elite_edition' },
   'invoice': { tab: 'ee_invoices', dept: 'elite_edition' },
@@ -1241,8 +1244,17 @@ export default function App() {
           window.history.replaceState(null, '', targetHash);
         }
       }
+      if (typeof document !== 'undefined') {
+        const unreadPrefix = chatUnreadCount > 0 ? `(${chatUnreadCount}) ` : '';
+        const titleLabel = activeTab === 'not-found'
+          ? '404 - Page Not Found'
+          : activeTab === 'no-access'
+            ? 'Access Restricted'
+            : activeTab.replace(/^(ee|eo|ef|so|ew|yj|es|exedp)_/, '').replace(/_/g, ' ').replace(/\b\w/g, c => c.toUpperCase());
+        document.title = `${unreadPrefix}${titleLabel} · Elite Edition ERP`;
+      }
     }
-  }, [activeTab]);
+  }, [activeTab, chatUnreadCount]);
 
   useEffect(() => {
     if (activeDepartment) {
@@ -2811,7 +2823,7 @@ export default function App() {
       {/* Apple iOS PWA Installation Prompt (iOS 16.4+ Web Push Support) */}
       <IosInstallPrompt />
 
-      {/* Notifications permission banner - anchored at bottom-left so it never overlaps header controls */}
+      {/* Notifications permission banner - anchored at bottom-right so it never overlaps sidebar or header */}
       {isAuthenticated && notificationPerm === 'denied' && !permSnoozedSession && (
         <div
           role="region"
@@ -2819,7 +2831,8 @@ export default function App() {
           style={{
             position: 'fixed',
             bottom: 'calc(env(safe-area-inset-bottom, 0px) + 16px)',
-            left: '16px',
+            right: '16px',
+            left: 'auto',
             maxWidth: 'min(400px, calc(100vw - 32px))',
             background: 'var(--danger-bg, #fef2f2)',
             border: '1px solid var(--danger-border, #fecaca)',

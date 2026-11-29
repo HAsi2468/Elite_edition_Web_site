@@ -5,6 +5,7 @@ import { celebration } from '../services/celebrationEffects';
 import { useSocket } from '../contexts/SocketContext';
 import { useFileUpload } from '../hooks/useFileUpload';
 import { triggerEliteAlert, triggerEliteConfirm } from '../services/dialogService';
+import { triggerPushNotification } from './NotificationToast';
 import { openPrintOptionsDialog } from '../utils/printService';
 import '../styles/taskManager.css';
 import {
@@ -907,7 +908,7 @@ export default function TaskManagerPanel({ currentUser, onNavigateTab, groupFilt
         }
         setShowCreateModal(false);
         resetCreateForm();
-        triggerEliteAlert('Success', `Task "${createdTask.title || newTitle.trim()}" created successfully!`, 'success');
+        triggerPushNotification('Task Created', `Task "${createdTask.title || newTitle.trim()}" created successfully.`, 'success');
         // Background sync so populated fields and board counters match server immediately
         api.getTasks({ limit: 200 }).then((fresh) => {
           if (fresh?.success && Array.isArray(fresh?.data)) {
@@ -1249,7 +1250,13 @@ export default function TaskManagerPanel({ currentUser, onNavigateTab, groupFilt
       }
     }
 
-    if (priorityFilter !== 'all' && t.priority !== priorityFilter) return false;
+    if (priorityFilter !== 'all') {
+      if (priorityFilter === 'none') {
+        if (['urgent', 'high', 'medium', 'low'].includes(String(t.priority || '').toLowerCase())) return false;
+      } else if (t.priority !== priorityFilter) {
+        return false;
+      }
+    }
     if (statusFilter !== 'all' && t.status !== statusFilter) return false;
 
     // Filter by Member / Assignee (unless inspecting delegated tasks created by me)
@@ -2548,6 +2555,7 @@ export default function TaskManagerPanel({ currentUser, onNavigateTab, groupFilt
               <option value="high">High</option>
               <option value="medium">Medium</option>
               <option value="low">Low</option>
+              <option value="none">Normal / Unset</option>
             </select>
           </div>
         </div>
@@ -2943,6 +2951,7 @@ export default function TaskManagerPanel({ currentUser, onNavigateTab, groupFilt
                 <option value="high">High</option>
                 <option value="medium">Medium</option>
                 <option value="low">Low</option>
+                <option value="none">Normal / Unset</option>
               </select>
             </div>
 
@@ -3464,6 +3473,7 @@ export default function TaskManagerPanel({ currentUser, onNavigateTab, groupFilt
                                     onClick={(e) => e.stopPropagation()}
                                     onChange={(e) => handleStatusChange(t, e.target.value)}
                                     className="task-card-status-select"
+                                    style={{ minWidth: '112px' }}
                                     title="Change status"
                                   >
                                     {KANBAN_COLUMNS.map((c) => (
@@ -6336,7 +6346,7 @@ export default function TaskManagerPanel({ currentUser, onNavigateTab, groupFilt
                         <div style={{ fontSize: '0.68rem', fontWeight: 700, color: '#64748b', textTransform: 'uppercase' }}>Activity Log</div>
                         {(selectedTask.auditLogs || []).slice(-10).reverse().map((log, lIdx) => {
                           const changeSummary = log?.fieldChanged
-                            ? `${log.fieldChanged}${log.oldValue || log.newValue ? `: ${log.oldValue ? `${log.oldValue} → ` : ''}${log.newValue || ''}` : ''}`
+                            ? `${log.fieldChanged}${log.oldValue || log.newValue ? `: ${log.oldValue ? `${log.oldValue}${log.newValue ? ' → ' : ''}` : ''}${log.newValue || ''}` : ''}`
                             : (log?.action || log?.details || 'Updated task');
                           return (
                             <div key={log?._id || `log_${lIdx}`} style={{ fontSize: '0.68rem', color: '#64748b', display: 'flex', justifyContent: 'space-between', gap: '6px' }}>

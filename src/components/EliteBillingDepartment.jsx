@@ -3729,7 +3729,15 @@ export default function EliteBillingDepartment({
       if (cRes?.data) setCustomers(Array.isArray(cRes.data) ? cRes.data : []);
       if (itemRes?.data) setItemsList(Array.isArray(itemRes.data) ? itemRes.data : []);
       if (vRes) {
-        const vData = Array.isArray(vRes.data) ? vRes.data : (Array.isArray(vRes) ? vRes : []);
+        const rawVendors = Array.isArray(vRes.data) ? vRes.data : (Array.isArray(vRes) ? vRes : []);
+        const seenVendorKeys = new Set();
+        const vData = rawVendors.filter(v => {
+          const key = `${String(v.businessName || v.name || '').trim().toLowerCase()}::${String(v.gstin || '').trim().toUpperCase()}`;
+          if (!key || key === '::') return true;
+          if (seenVendorKeys.has(key)) return false;
+          seenVendorKeys.add(key);
+          return true;
+        });
         setVendorsList(vData);
       }
     } catch (err) {
@@ -5467,8 +5475,12 @@ export default function EliteBillingDepartment({
                     return order === 'asc' ? cmp : -cmp;
                   });
                 }
-                const paginatedInvoices = sortedInvoices;
+                const pageSize = invoicePageSize || 25;
+                const totalInvPages = Math.max(1, Math.ceil(sortedInvoices.length / pageSize));
+                const safeInvPage = Math.min(invoicePage, totalInvPages);
+                const paginatedInvoices = sortedInvoices.slice((safeInvPage - 1) * pageSize, safeInvPage * pageSize);
                 return (
+                  <>
                   <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left', minWidth: '950px' }}>
                     <thead>
                       <tr>
@@ -5799,6 +5811,19 @@ export default function EliteBillingDepartment({
                       )}
                     </tbody>
                   </table>
+                  {sortedInvoices.length > pageSize && (
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.5rem', padding: '0.75rem 1rem', borderTop: '1px solid var(--border-light)' }}>
+                      <span style={{ fontSize: '0.78rem', color: 'var(--text-muted)' }}>
+                        Showing {((safeInvPage - 1) * pageSize) + 1}–{Math.min(sortedInvoices.length, safeInvPage * pageSize)} of {sortedInvoices.length} invoices
+                      </span>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
+                        <button type="button" className="btn-secondary" disabled={safeInvPage <= 1} onClick={() => setInvoicePage(p => Math.max(1, p - 1))} style={{ padding: '4px 10px', fontSize: '0.78rem' }}>Prev</button>
+                        <span style={{ fontSize: '0.78rem', fontWeight: 700, padding: '0 6px' }}>Page {safeInvPage} / {totalInvPages}</span>
+                        <button type="button" className="btn-secondary" disabled={safeInvPage >= totalInvPages} onClick={() => setInvoicePage(p => Math.min(totalInvPages, p + 1))} style={{ padding: '4px 10px', fontSize: '0.78rem' }}>Next</button>
+                      </div>
+                    </div>
+                  )}
+                  </>
                 );
               })()}
             </div>
@@ -7190,7 +7215,7 @@ export default function EliteBillingDepartment({
                 style={{ fontSize: '0.8rem', fontWeight: 600, display: 'inline-flex', alignItems: 'center', gap: '0.4rem', cursor: 'pointer' }}
                 title="Return to Purchase Inward"
               >
-                <span>← Back to Purchases</span>
+                <span>← Purchases</span>
               </button>
               <div style={{ fontSize: '0.78rem', fontWeight: 700, color: 'var(--text-muted, #64748b)', padding: '5px 10px', background: 'var(--bg-input, #f8fafc)', border: '1px solid var(--border-light, #e2e8f0)', borderRadius: '6px' }}>
                 Vendors ({vendorsList.length})
@@ -7464,7 +7489,7 @@ export default function EliteBillingDepartment({
                 <Package size={16} color="#34d399" />
               </div>
               <div style={{ fontSize: '1.45rem', fontWeight: 900, color: '#34d399', marginTop: '4px' }}>
-                {totalInwardQty.toLocaleString('en-IN')} Units
+                {totalInwardQty.toLocaleString('en-IN')} {filteredPurchases.some(p => (p.items || []).some(it => /m|meter/i.test(it.unit || ''))) ? 'Meters' : 'Units'}
               </div>
               <div style={{ fontSize: '0.72rem', color: 'rgba(255, 255, 255, 0.65)', marginTop: '2px' }}>
                 Accumulated Material

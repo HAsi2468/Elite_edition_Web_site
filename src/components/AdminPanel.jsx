@@ -418,7 +418,7 @@ export default function AdminPanel({ companyEntity: initialCompanyEntity, curren
     canCreateStitchingJobs: true,
     canIssueStitchingChallans: true,
     canManageWorkerRates: true,
-    allowedCompanies: ['Elite Online', 'Elite Digital Print', 'Elite Stitching', 'Elite Edition', 'Elite Fabtex', 'Sobise', 'Ethno wear', 'Yamunaji'],
+    allowedCompanies: [],
     permissions: []
   });
 
@@ -1833,7 +1833,7 @@ export default function AdminPanel({ companyEntity: initialCompanyEntity, curren
                     outline: 'none'
                   }}
                 >
-                  <option value="All">🌐 All Companies{selectedCompany === 'All' ? ` (${users.length})` : ''}</option>
+                  <option value="All">🌐 All Companies ({users.length})</option>
                   <option value="Elite Edition">🏢 Elite Edition ({users.filter(u => u.allowedCompanies?.includes('Elite Edition')).length})</option>
                   <option value="Elite Fabtex">🏭 Elite Fabtex ({users.filter(u => u.allowedCompanies?.includes('Elite Fabtex')).length})</option>
                   <option value="Elite Online">🏪 Elite Online ({users.filter(u => u.allowedCompanies?.includes('Elite Online')).length})</option>
@@ -2728,7 +2728,7 @@ export default function AdminPanel({ companyEntity: initialCompanyEntity, curren
                                   }));
                                 }
                               }}
-                              style={styles.selectInput}
+                              style={{ ...styles.selectInput, minWidth: '250px' }}
                             >
                               <option value="user">👤 Standard User (Screen Restricted)</option>
                               <option value="admin">🛡️ Company Admin (Company Scope)</option>
@@ -2745,7 +2745,7 @@ export default function AdminPanel({ companyEntity: initialCompanyEntity, curren
                               name="department"
                               value={formData.department}
                               onChange={handleInputChange}
-                              style={styles.selectInput}
+                              style={{ ...styles.selectInput, minWidth: '250px' }}
                             >
                               {DEPARTMENTS_LIST.map(d => (
                                 <option key={d} value={d}>📁 {d}</option>

@@ -657,20 +657,8 @@ export default function GarmentJobCardDashboard() {
               </div>
               <div>
                 <h4 style={{ fontSize: '1rem', fontWeight: 800, color: 'var(--text-primary)', margin: 0 }}>No Garment Job Cards Found</h4>
-                <p style={{ fontSize: '0.82rem', color: 'var(--text-muted)', margin: '4px 0 0' }}>Get started by creating your first 8-stage garment production job card.</p>
+                <p style={{ fontSize: '0.82rem', color: 'var(--text-muted)', margin: '4px 0 0' }}>Get started by clicking "+ New Garment Job Card" in the header above.</p>
               </div>
-              <button
-                onClick={() => { setEditingCard(null); setShowForm(true); }}
-                style={{
-                  padding: '0.55rem 1.25rem', borderRadius: '8px',
-                  background: 'linear-gradient(135deg, #4f46e5, #6366f1)', color: '#fff',
-                  fontSize: '0.85rem', fontWeight: 700, border: 'none', cursor: 'pointer',
-                  display: 'inline-flex', alignItems: 'center', gap: '6px',
-                  boxShadow: '0 4px 14px rgba(79, 70, 229, 0.3)'
-                }}
-              >
-                <Plus size={16} /> New Garment Job Card
-              </button>
             </div>
           ) : (
             <div style={{ overflowX: 'auto' }}>
