@@ -182,8 +182,13 @@ export default function ProductCatalogGrid({ items, onEdit, onDelete, onAdd, onS
     });
   }, [items]);
 
-  // Get unique sizes for the filter dropdown
-  const sizes = ['All', ...new Set(enrichedItems.flatMap(item => item.size || []).filter(Boolean))];
+  // Get unique sizes for the filter dropdown (exclude stock-status tokens like STOCK_OUT — C-044)
+  const sizes = ['All', ...new Set(
+    enrichedItems
+      .flatMap(item => item.size || [])
+      .map(s => String(s || '').trim())
+      .filter(s => s && !/stock[_\s-]?out|out[_\s-]?of[_\s-]?stock/i.test(s))
+  )];
 
   // Handle Sort
   const handleSort = (field) => {
@@ -195,10 +200,10 @@ export default function ProductCatalogGrid({ items, onEdit, onDelete, onAdd, onS
     }
   };
 
-  // Filter & Search Logic
+  // Filter & Search Logic (includes description, brand, skuCode, categoryName, color, designName, hsnCode, brandCodes — C-043)
   const filteredItems = enrichedItems
     .filter(item => {
-      const matchSearch = matchSearchQuery(item, searchTerm, ['description', 'brand', 'skuCode', 'categoryName', 'color', 'size']);
+      const matchSearch = matchSearchQuery(item, searchTerm, ['description', 'brand', 'skuCode', 'categoryName', 'color', 'designName', 'hsnCode', 'size']);
       
       const matchSize = sizeFilter === 'All' || (item.size && item.size.includes(sizeFilter));
       
@@ -756,8 +761,19 @@ export default function ProductCatalogGrid({ items, onEdit, onDelete, onAdd, onS
                           }}
                         />
                         <div>
-                          <div style={styles.itemName}>{item.description || 'Unnamed Product'}</div>
-                          <div style={styles.itemMeta}>Category: {item.categoryName || 'KURTA SET'}</div>
+                          <div style={styles.itemName}>
+                            {item.description || 'Unnamed Product'}
+                            {item.enabled === false && (
+                              <span style={{ marginLeft: '6px', fontSize: '0.68rem', fontWeight: 800, padding: '1px 6px', borderRadius: '4px', background: '#fee2e2', color: '#dc2626', border: '1px solid #fecaca' }}>
+                                Inactive
+                              </span>
+                            )}
+                          </div>
+                          <div style={styles.itemMeta}>
+                            Category: {item.categoryName || 'KURTA SET'}
+                            {Array.isArray(item.color) && item.color.length > 0 ? ` · Color: ${item.color.join(', ')}` : ''}
+                            {item.designName ? ` · Design: ${item.designName}` : ''}
+                          </div>
                         </div>
                       </div>
                     </td>

@@ -309,6 +309,18 @@ export default function FabricInventoryPanel({ department, onNavigateToBilling, 
     if (!stockDateStart && !stockDateEnd) return stock;
 
     const map = new Map();
+    if (Array.isArray(stock)) {
+      stock.forEach(s => {
+        const fName = String(s.fabricQuality || '').trim().toUpperCase();
+        if (!fName) return;
+        map.set(fName, {
+          fabricQuality: fName,
+          totalInward: (!stockDateStart && !stockDateEnd) ? Math.max(0, Number(s.totalInward) || 0) : 0,
+          totalOutward: (!stockDateStart && !stockDateEnd) ? Math.max(0, Number(s.totalOutward) || 0) : 0,
+          currentStock: Math.max(0, Number(s.currentStock) || 0)
+        });
+      });
+    }
     transactions.forEach(t => {
       if (!t.date) return;
       const tDate = t.date.slice(0, 10);
@@ -321,17 +333,23 @@ export default function FabricInventoryPanel({ department, onNavigateToBilling, 
       if (!map.has(fName)) {
         map.set(fName, { fabricQuality: fName, totalInward: 0, totalOutward: 0, currentStock: 0 });
       }
-      const item = map.get(fName);
-      const qty = Number(t.qty || 0);
-      if (t.type === 'INWARD') {
-        item.totalInward += qty;
-      } else {
-        item.totalOutward += qty;
+      if (stockDateStart || stockDateEnd) {
+        const item = map.get(fName);
+        const qty = Number(t.qty || 0);
+        if (t.type === 'INWARD') {
+          if (qty >= 0) item.totalInward += qty;
+          else item.totalOutward += Math.abs(qty);
+        } else {
+          if (qty >= 0) item.totalOutward += qty;
+          else item.totalInward += Math.abs(qty);
+        }
       }
     });
 
     map.forEach(item => {
       const baseStockItem = Array.isArray(stock) ? stock.find(s => String(s.fabricQuality || '').trim().toUpperCase() === item.fabricQuality) : null;
+      item.totalInward = Math.max(0, Number(item.totalInward) || 0);
+      item.totalOutward = Math.max(0, Number(item.totalOutward) || 0);
       item.currentStock = baseStockItem ? Math.max(0, Number(baseStockItem.currentStock) || 0) : Math.max(0, item.totalInward - item.totalOutward);
     });
 
@@ -3106,6 +3124,37 @@ export default function FabricInventoryPanel({ department, onNavigateToBilling, 
                   }}
                 >
                   <Download size={15} /> Download PDF
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    const rows = [
+                      ['Fabric Quality', 'Total Inward (m)', 'Total Outward (m)', 'System Stock (m)', 'Physical Count (m)', 'Variance (m)'],
+                      ...(displayStock || []).map(i => [
+                        `"${String(i.fabricQuality || '').replace(/"/g, '""')}"`,
+                        Number(i.totalInward || 0).toFixed(2),
+                        Number(i.totalOutward || 0).toFixed(2),
+                        Number(i.currentStock || 0).toFixed(2),
+                        '',
+                        ''
+                      ])
+                    ].map(r => r.join(',')).join('\n');
+                    const blob = new Blob([rows], { type: 'text/csv;charset=utf-8;' });
+                    const url = URL.createObjectURL(blob);
+                    const a = document.createElement('a');
+                    a.href = url;
+                    a.download = `fabric-physical-reconciliation-${new Date().toISOString().slice(0, 10)}.csv`;
+                    a.click();
+                    URL.revokeObjectURL(url);
+                  }}
+                  title="Export Physical vs System Stock Reconciliation Sheet"
+                  style={{
+                    background: 'rgba(14, 165, 233, 0.16)', color: '#38bdf8', border: '1px solid rgba(56, 189, 248, 0.35)',
+                    padding: '0.45rem 0.9rem', borderRadius: '8px', fontWeight: 700,
+                    fontSize: '0.82rem', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '0.4rem'
+                  }}
+                >
+                  📋 Reconcile Sheet
                 </button>
 
                 <div className="fabric-sort-group" style={{ display: 'flex', alignItems: 'center', gap: '0.3rem', background: 'rgba(255, 255, 255, 0.06)', padding: '3px 6px', borderRadius: '8px', border: '1px solid rgba(255, 255, 255, 0.14)', backdropFilter: 'blur(8px)', WebkitBackdropFilter: 'blur(8px)' }}>

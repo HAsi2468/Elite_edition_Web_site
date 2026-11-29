@@ -3599,7 +3599,8 @@ export default function EliteBillingDepartment({
     unitPrice: '',
     unit: isCorporateEntity ? 'Pcs' : 'Meters',
     taxRate: 5,
-    category: isCorporateEntity ? 'Garments & Apparel' : department === 'stitching' ? 'Stitching Services' : 'Printing Services'
+    category: isCorporateEntity ? 'Garments & Apparel' : department === 'stitching' ? 'Stitching Services' : 'Printing Services',
+    isActive: true
   }));
 
   // Modal dismiss listener on Escape key
@@ -5512,6 +5513,27 @@ export default function EliteBillingDepartment({
                         <tr>
                           <td colSpan={11} style={{ padding: '3rem', textAlign: 'center', color: 'var(--text-muted)' }}>
                             No invoices found for the selected date range ({activeRange.labelText}).
+                            {datePreset !== 'all' && invoices.length > 0 && (
+                              <div style={{ marginTop: '0.6rem', display: 'flex', justifyContent: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
+                                <span style={{ fontSize: '0.76rem', color: '#f59e0b', fontWeight: 700, alignSelf: 'center' }}>
+                                  ({invoices.length} invoice(s) exist in other periods — widen range:)
+                                </span>
+                                <button
+                                  type="button"
+                                  onClick={() => setDatePreset('current_fiscal_year')}
+                                  style={{ padding: '4px 10px', borderRadius: '6px', border: '1px solid rgba(99,102,241,0.4)', background: 'rgba(99,102,241,0.12)', color: '#6366f1', fontSize: '0.74rem', fontWeight: 800, cursor: 'pointer' }}
+                                >
+                                  Current FY
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => setDatePreset('all')}
+                                  style={{ padding: '4px 10px', borderRadius: '6px', border: '1px solid rgba(16,185,129,0.4)', background: 'rgba(16,185,129,0.12)', color: '#10b981', fontSize: '0.74rem', fontWeight: 800, cursor: 'pointer' }}
+                                >
+                                  All Time ({invoices.length})
+                                </button>
+                              </div>
+                            )}
                           </td>
                         </tr>
                       ) : (
@@ -10577,6 +10599,15 @@ export default function EliteBillingDepartment({
                 </select>
               </div>
             </div>
+
+            <label style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', fontSize: '0.82rem', fontWeight: 600, color: 'var(--text-primary)', cursor: 'pointer' }}>
+              <input
+                type="checkbox"
+                checked={itemForm.isActive !== false}
+                onChange={e => setItemForm(f => ({ ...f, isActive: e.target.checked }))}
+              />
+              Item Active (available in new invoice / purchase dropdowns)
+            </label>
 
             <div style={{ display: 'flex', gap: '0.6rem', justifyContent: 'flex-end', marginTop: '0.5rem' }}>
               <button className="btn-secondary" onClick={() => setShowItemModal(false)}>Cancel</button>

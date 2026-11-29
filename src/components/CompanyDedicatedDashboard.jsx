@@ -254,8 +254,8 @@ export default function CompanyDedicatedDashboard({ companyEntity = 'Elite Editi
       {/* ── TIER 3: HORIZONTAL CALCULATION CARDS SCROLL TRACK ── */}
       <div className="glass-scroll-track" style={{ marginTop: '0.2rem' }}>
         <div className="glass-calc-card">
-          <span className="glass-calc-title">Total Invoiced</span>
-          <span className="glass-calc-value" style={{ color: '#ffffff' }}>{fmtINR(stats.totalRevenue)}</span>
+          <span className="glass-calc-title">Total Invoiced (All-Time)</span>
+          <span className="glass-calc-value" style={{ color: 'var(--text-primary)' }}>{fmtINR(stats.totalRevenue)}</span>
           <span className="glass-calc-sub">{stats.invoiceCount} Tax Invoices</span>
         </div>
 

@@ -159,6 +159,11 @@ export default function ReturnsManager() {
   };
 
   useEffect(() => {
+    fetchHistory();
+    fetchRefinishQueue();
+  }, []);
+
+  useEffect(() => {
     const fetchData = () => {
       if (activeTab === 'refinish') fetchRefinishQueue();
       if (activeTab === 'history') fetchHistory();

@@ -504,12 +504,13 @@ export default function InventoryGrid({
     }
   ], [facilities]);
 
-  // Overview Metrics (dynamically calculated for selected facility)
+  // Overview Metrics (dynamically calculated for selected facility — C-036, C-039)
   const totalSkus = facilityScopedItems.length;
-  const totalAvailableStock = facilityScopedItems.reduce((acc, item) => acc + (Number(item.currentlyAvailableStock) || 0), 0);
+  const totalAvailableStock = facilityScopedItems.reduce((acc, item) => acc + Math.max(0, Number(item.currentlyAvailableStock) || 0), 0);
+  const inStockCount = facilityScopedItems.filter(item => (Number(item.currentlyAvailableStock) || 0) > 0).length;
   const lowStockCount = facilityScopedItems.filter(item => (Number(item.currentlyAvailableStock) || 0) > 0 && (Number(item.currentlyAvailableStock) || 0) <= 5).length;
-  const outOfStockCount = facilityScopedItems.filter(item => (Number(item.currentlyAvailableStock) || 0) === 0).length;
-  const totalBuyValuation = facilityScopedItems.reduce((acc, item) => acc + ((Number(item.purchasePrice) || 0) * (Number(item.currentlyAvailableStock) || 0)), 0);
+  const outOfStockCount = facilityScopedItems.filter(item => (Number(item.currentlyAvailableStock) || 0) <= 0).length;
+  const totalBuyValuation = facilityScopedItems.reduce((acc, item) => acc + ((Number(item.purchasePrice) || 0) * Math.max(0, Number(item.currentlyAvailableStock) || 0)), 0);
 
   // --- Data Fetching for Inward & Outward Screens ---
   const fetchInwardData = useCallback(async (start = inwardDateStart, end = inwardDateEnd, fac = facilityFilter) => {
@@ -1914,6 +1915,14 @@ export default function InventoryGrid({
         >
           Product Catalog ({catalogItems.length})
         </button>
+        <button
+          role="tab"
+          aria-selected={activeSubTab === 'ledger'}
+          onClick={() => setActiveSubTab('ledger')}
+          className={`glass-subtab-btn ${activeSubTab === 'ledger' ? 'active' : ''}`}
+        >
+          📒 Stock Ledger
+        </button>
       </div>
 
       {/* ========================================================================= */}
@@ -1939,6 +1948,11 @@ export default function InventoryGrid({
           <span className="glass-calc-title">OUT OF STOCK</span>
           <span className="glass-calc-value" style={{ color: '#f87171' }}>{outOfStockCount}</span>
           <span className="glass-calc-sub">Depleted SKUs</span>
+        </div>
+        <div className="glass-calc-card">
+          <span className="glass-calc-title">STOCK VALUATION (COST)</span>
+          <span className="glass-calc-value" style={{ color: '#34d399' }}>₹{Math.round(totalBuyValuation).toLocaleString('en-IN')}</span>
+          <span className="glass-calc-sub">Available Qty × Buy Rate</span>
         </div>
       </div>
 
@@ -1973,8 +1987,8 @@ export default function InventoryGrid({
 
               <div className="inv-pill-container" style={styles.pillContainer}>
                 {[
-                  { id: 'all', label: `All (${facilityScopedItems.length})` },
-                  { id: 'instock', label: `In Stock (${facilityScopedItems.length - outOfStockCount})` },
+                  { id: 'all', label: `All (${totalSkus})` },
+                  { id: 'instock', label: `In Stock (${inStockCount})` },
                   { id: 'lowstock', label: `Low Stock (${lowStockCount})` },
                   { id: 'outofstock', label: `Out of Stock (${outOfStockCount})` }
                 ].map(tab => (
@@ -3897,8 +3911,8 @@ export default function InventoryGrid({
                             </div>
                           </td>
                           <td style={{ padding: '0.55rem 0.5rem', textAlign: 'center', whiteSpace: 'nowrap' }}>
-                            <span style={{ ...styles.qtyOutwardBadge, padding: '3px 8px', fontSize: '0.74rem' }}>
-                              -{totalQty} Units
+                            <span style={{ ...styles.qtyOutwardBadge, padding: '3px 8px', fontSize: '0.74rem', ...(totalQty < 0 ? { background: '#ecfdf5', color: '#047857', borderColor: '#a7f3d0' } : {}) }}>
+                              {totalQty < 0 ? `+${Math.abs(totalQty)} Return` : `${totalQty} Units Out`}
                             </span>
                           </td>
                           <td style={{ padding: '0.55rem 0.5rem', textAlign: 'right', fontSize: '0.8rem', fontWeight: 600, color: '#64748b', whiteSpace: 'nowrap' }}>
@@ -3913,8 +3927,8 @@ export default function InventoryGrid({
                           <td style={{ padding: '0.55rem 0.5rem', textAlign: 'right', fontSize: '0.82rem', fontWeight: 800, color: '#0284c7', whiteSpace: 'nowrap' }}>
                             ₹ {totalSell.toFixed(2)}
                           </td>
-                          <td style={{ padding: '0.55rem 0.5rem', textAlign: 'right', fontSize: '0.82rem', fontWeight: 800, color: profit >= 0 ? '#059669' : '#dc2626', whiteSpace: 'nowrap' }}>
-                            ₹ {profit.toFixed(2)}
+                          <td style={{ padding: '0.55rem 0.5rem', textAlign: 'right', fontSize: '0.82rem', fontWeight: 800, color: buyPrice <= 0 ? '#d97706' : (profit >= 0 ? '#059669' : '#dc2626'), whiteSpace: 'nowrap' }}>
+                            {buyPrice <= 0 ? 'Cost ₹0' : `₹ ${profit.toFixed(2)}`}
                           </td>
                         </tr>
                       );
@@ -3941,6 +3955,100 @@ export default function InventoryGrid({
           onOpenManager={onOpenManager}
         />
       )}
+
+      {/* ========================================================================= */}
+      {/* SCREEN 5: ITEM-WISE STOCK LEDGER (IN / OUT / BALANCE / VALUATION) (C-037) */}
+      {/* ========================================================================= */}
+      {activeSubTab === 'ledger' && (() => {
+        const ledgerMap = new Map();
+        const ensureRow = (sku, name, party, fac, price) => {
+          const k = String(sku || name || 'UNKNOWN').trim().toUpperCase();
+          if (!ledgerMap.has(k)) {
+            ledgerMap.set(k, {
+              sku: sku || k,
+              itemName: name || sku || 'Item',
+              party: party || 'N/A',
+              facility: fac || 'Pankhudi',
+              inQty: 0,
+              outQty: 0,
+              balance: 0,
+              buyPrice: Number(price) || 0,
+            });
+          } else {
+            const row = ledgerMap.get(k);
+            if (!row.buyPrice && price) row.buyPrice = Number(price) || 0;
+          }
+          return ledgerMap.get(k);
+        };
+        (inwardData?.items || []).forEach(it => {
+          const row = ensureRow(it.skuCode || it.sku, it.itemName, it.party, it.facility, it.purchasePrice);
+          row.inQty += Number(it.qty || it.total || 0);
+        });
+        (outwardData?.items || []).forEach(it => {
+          const row = ensureRow(it.skuCode || it.sku, it.itemName, it.party, it.facility, it.purchasePrice);
+          row.outQty += Number(it.total || it.qty || 0);
+        });
+        facilityScopedItems.forEach(it => {
+          const row = ensureRow(it.skuCode || it.sku, it.itemName, it.party, it.facility, it.purchasePrice);
+          row.balance = Math.max(0, Number(it.currentlyAvailableStock) || 0);
+        });
+        const rows = Array.from(ledgerMap.values()).filter(r =>
+          !searchTerm.trim() ||
+          r.sku.toLowerCase().includes(searchTerm.toLowerCase()) ||
+          r.itemName.toLowerCase().includes(searchTerm.toLowerCase())
+        );
+        return (
+          <div className="table-responsive-wrapper" style={{ padding: '1rem', borderRadius: '14px', background: 'var(--bg-card, #ffffff)', border: '1px solid var(--border-color, #e2e8f0)' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.85rem', flexWrap: 'wrap', gap: '0.5rem' }}>
+              <div>
+                <h3 style={{ margin: 0, fontSize: '1rem', fontWeight: 800, color: 'var(--text-primary, #0f172a)' }}>
+                  Item-Wise SKU Stock Ledger (Inward / Outward / Closing Valuation)
+                </h3>
+                <div style={{ fontSize: '0.76rem', color: 'var(--text-muted, #64748b)' }}>
+                  Showing {rows.length} SKU ledger accounts for {facilityFilter === 'All' ? 'All Facilities' : facilityFilter}
+                </div>
+              </div>
+              <input
+                type="text"
+                value={searchTerm}
+                onChange={e => setSearchTerm(e.target.value)}
+                placeholder="Filter ledger by SKU or item name..."
+                style={{ padding: '0.4rem 0.75rem', borderRadius: '8px', border: '1px solid var(--border-color, #cbd5e1)', fontSize: '0.82rem', minWidth: '220px' }}
+              />
+            </div>
+            <div style={{ overflowX: 'auto' }}>
+              <table style={{ width: '100%', minWidth: '760px', borderCollapse: 'collapse', fontSize: '0.82rem' }}>
+                <thead>
+                  <tr style={{ background: 'rgba(148,163,184,0.12)', borderBottom: '2px solid var(--border-color, #e2e8f0)' }}>
+                    <th style={{ textAlign: 'left', padding: '8px 10px' }}>SKU Code</th>
+                    <th style={{ textAlign: 'left', padding: '8px 10px' }}>Item Name</th>
+                    <th style={{ textAlign: 'left', padding: '8px 10px' }}>Facility</th>
+                    <th style={{ textAlign: 'right', padding: '8px 10px', color: '#059669' }}>Total In</th>
+                    <th style={{ textAlign: 'right', padding: '8px 10px', color: '#dc2626' }}>Total Out</th>
+                    <th style={{ textAlign: 'right', padding: '8px 10px', color: '#0284c7' }}>Closing Balance</th>
+                    <th style={{ textAlign: 'right', padding: '8px 10px' }}>Buy Rate (₹)</th>
+                    <th style={{ textAlign: 'right', padding: '8px 10px', color: '#059669' }}>Valuation (₹)</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {rows.slice(0, 200).map((r, i) => (
+                    <tr key={r.sku + i} style={{ borderBottom: '1px solid var(--border-color, #f1f5f9)' }}>
+                      <td style={{ padding: '7px 10px', fontWeight: 700, fontFamily: 'monospace' }}>{r.sku}</td>
+                      <td style={{ padding: '7px 10px' }}>{r.itemName}</td>
+                      <td style={{ padding: '7px 10px', color: 'var(--text-muted, #64748b)' }}>{r.facility}</td>
+                      <td style={{ padding: '7px 10px', textAlign: 'right', color: '#059669', fontWeight: 700 }}>+{r.inQty}</td>
+                      <td style={{ padding: '7px 10px', textAlign: 'right', color: '#dc2626', fontWeight: 700 }}>{r.outQty}</td>
+                      <td style={{ padding: '7px 10px', textAlign: 'right', color: '#0284c7', fontWeight: 800 }}>{r.balance}</td>
+                      <td style={{ padding: '7px 10px', textAlign: 'right' }}>₹{r.buyPrice.toFixed(2)}</td>
+                      <td style={{ padding: '7px 10px', textAlign: 'right', fontWeight: 800, color: '#059669' }}>₹{(r.balance * r.buyPrice).toLocaleString('en-IN', { maximumFractionDigits: 2 })}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        );
+      })()}
 
       {showVendorManager && (
         <VendorPartyManagerModal

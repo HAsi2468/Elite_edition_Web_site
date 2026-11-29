@@ -601,6 +601,7 @@ export default function App() {
   const [items, setItems] = useState([]);
   const [catalogItems, setCatalogItems] = useState([]);
   const [sales, setSales] = useState([]);
+  const [salesSummary, setSalesSummary] = useState(null);
   const [parties, setParties] = useState([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
@@ -2341,6 +2342,7 @@ export default function App() {
       }
       if (salesResult.status === 'fulfilled' && salesResult.value?.data) {
         setSales(salesResult.value.data);
+        setSalesSummary(salesResult.value.summary || salesResult.value.meta?.summary || null);
       }
       if (partiesResult.status === 'fulfilled' && partiesResult.value) {
         setParties(partiesResult.value);
@@ -4684,7 +4686,7 @@ export default function App() {
                 <Suspense fallback={<DashboardSkeleton />}>
 
                   {activeTab === 'dashboard' || activeTab === 'elite_online' ? (
-                    <DashboardStats items={items} sales={sales} />
+                    <DashboardStats items={items} sales={sales} salesSummary={salesSummary} />
                   ) : activeTab === 'eo_settings' ? (
                     <CompanySettingsPanel companyEntity="Elite Online" currentUser={currentUser} />
                   ) : activeTab === 'inventory' ? (
@@ -4933,7 +4935,7 @@ export default function App() {
                   ) : activeDepartment === 'digital_print' && hasDigitalPrintAccess ? (
                     <JobCardPanel currentUser={currentUser} activeSubTab={getFirstJobCardsTab().replace('jobcards_', '')} department={activeDepartment} />
                   ) : activeDepartment === 'elite_online' && hasEliteOnlineAccess ? (
-                    <DashboardStats items={items} sales={sales} />
+                    <DashboardStats items={items} sales={sales} salesSummary={salesSummary} />
                   ) : (
                     <div style={styles.noAccessContainer}>
                       <ShieldAlert size={48} color="var(--primary)" />

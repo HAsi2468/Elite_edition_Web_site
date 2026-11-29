@@ -216,13 +216,13 @@ export default function Gstr1Table12Panel({
       const items = Array.isArray(inv.items) && inv.items.length > 0
         ? inv.items
         : [{
-            itemName: 'Textile Digital Printing / Supply',
-            hsnCode: '998821',
-            qty: 0,
-            unit: 'OTH',
-            totalAmount: inv.taxableAmount || inv.subtotal || 0,
-            taxRate: 5
-          }];
+          itemName: 'Textile Digital Printing / Supply',
+          hsnCode: '998821',
+          qty: 0,
+          unit: 'OTH',
+          totalAmount: inv.taxableAmount || inv.subtotal || 0,
+          taxRate: 5
+        }];
 
       items.forEach((it) => {
         const rawHsn = it.hsnCode || '998821';
