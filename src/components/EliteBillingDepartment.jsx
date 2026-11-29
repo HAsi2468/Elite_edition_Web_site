@@ -8,6 +8,7 @@ import FabricInventoryPanel from './FabricInventoryPanel';
 import CorporateDeliveryChallanPanel from './CorporateDeliveryChallanPanel';
 import DigitalPrintExpenseModule from './DigitalPrintExpenseModule';
 import GstCreditAnalysisPanel from './GstCreditAnalysisPanel';
+import BalanceSheetPanel from './BalanceSheetPanel';
 import LedgerReconciliationPanel from './LedgerReconciliationPanel';
 
 import ScreenGroupRoster from './ScreenGroupRoster';
@@ -5031,6 +5032,7 @@ export default function EliteBillingDepartment({
           { id: 'invoices', label: 'Invoices', count: stats.totalInvoices },
           { id: 'purchase', label: 'Purchases' },
           { id: 'gst', label: 'GST Summary' },
+          { id: 'balance_sheet', label: 'Balance Sheet' },
           ...(activeTab === 'create' ? [{ id: 'create', label: editingInvoiceId ? 'Edit Invoice' : 'New Invoice' }] : []),
           { id: 'expense', label: 'Expenses & Ledger' },
           { id: 'customers', label: `Customers (${customers.length})` },
@@ -7892,6 +7894,11 @@ export default function EliteBillingDepartment({
             fetchPurchases();
           }}
         />
+      )}
+
+      {/* ── COMPANY-ISOLATED BALANCE SHEET & P&L ──────────────────────────── */}
+      {activeTab === 'balance_sheet' && (
+        <BalanceSheetPanel key={companyEntity} companyEntity={companyEntity} />
       )}
 
       {/* ── NEW / EDIT PURCHASE ENTRY GENERATOR MODAL (MIRRORING INVOICE WITH VENDOR DETAILS) ── */}

@@ -4012,6 +4012,43 @@ export const api = {
       const fileName = `${String(challanNo || 'JobChallan').replace(/[^a-zA-Z0-9_-]/g, '_')}.pdf`;
       downloadOrPreviewPdf(blob, fileName, { title: `Job Challan - ${challanNo || ''}` });
       return { success: true };
+    },
+
+  // ── Balance Sheet & P&L Module (Company-Isolated) ──
+  async getBalanceSheet({ companyEntity, fy, asOnDate } = {}) {
+      const qs = new URLSearchParams();
+      if (companyEntity) qs.append('companyEntity', companyEntity);
+      if (fy) qs.append('fy', fy);
+      if (asOnDate) qs.append('asOnDate', asOnDate);
+      const query = qs.toString() ? `?${qs.toString()}` : '';
+      return request(`/balance-sheet${query}`);
+    },
+
+  async saveBalanceSheetConfig(payload) {
+      return request('/balance-sheet/config', {
+        method: 'PUT',
+        body: JSON.stringify(payload || {})
+      });
+    },
+
+  async downloadBalanceSheetPdf({ companyEntity, fy, asOnDate, companyCode } = {}) {
+      const qs = new URLSearchParams();
+      if (companyEntity) qs.append('companyEntity', companyEntity);
+      if (fy) qs.append('fy', fy);
+      if (asOnDate) qs.append('asOnDate', asOnDate);
+      const baseUrl = getBaseUrl();
+      const url = `${baseUrl}/balance-sheet/pdf?${qs.toString()}`;
+      const resp = await authFetch(url);
+      if (!resp.ok) {
+        const errText = await resp.text().catch(() => '');
+        throw new Error(errText || `Failed to generate Balance Sheet PDF (HTTP ${resp.status})`);
+      }
+      const blob = await resp.blob();
+      const safeCode = String(companyCode || 'Company').replace(/[^a-zA-Z0-9_-]/g, '_');
+      const safeFy = String(fy || 'FY').replace(/[^a-zA-Z0-9_-]/g, '_');
+      const fileName = `BalanceSheet_${safeCode}_FY_${safeFy}.pdf`;
+      downloadOrPreviewPdf(blob, fileName, { title: `Balance Sheet — ${safeCode} (FY ${fy || ''})` });
+      return { success: true };
     }
   };
 
