@@ -528,6 +528,10 @@ export default function DigitalPrintExpenseModule({ autoOpenCreate = false, onMo
     paymentMode: 'Cash',
     bankAccount: 'Cash in Hand',
     paidToOrReceivedFrom: '',
+    vendorGstin: '',
+    gstRate: 0,
+    gstAmount: '',
+    itcEligible: false,
     billNo: '',
     description: '',
     receiptUrls: []
@@ -1288,6 +1292,10 @@ export default function DigitalPrintExpenseModule({ autoOpenCreate = false, onMo
       paymentMode: 'Cash',
       bankAccount: 'Cash in Hand',
       paidToOrReceivedFrom: '',
+      vendorGstin: '',
+      gstRate: 0,
+      gstAmount: '',
+      itcEligible: false,
       billNo: '',
       description: '',
       receiptUrls: []
@@ -1354,6 +1362,10 @@ export default function DigitalPrintExpenseModule({ autoOpenCreate = false, onMo
           : (effectiveBanks[0] || ledgerBalances.settings?.bankAccountName || 'Bank Account')
       ),
       paidToOrReceivedFrom: item.paidToOrReceivedFrom || '',
+      vendorGstin: item.vendorGstin || '',
+      gstRate: Number(item.gstRate) || 0,
+      gstAmount: item.gstAmount ? String(item.gstAmount) : '',
+      itcEligible: Boolean(item.itcEligible),
       billNo: item.billNo || '',
       description: item.description || '',
       receiptUrls: item.receiptUrls || []
@@ -1789,12 +1801,25 @@ export default function DigitalPrintExpenseModule({ autoOpenCreate = false, onMo
       let valA = a[columnKey];
       let valB = b[columnKey];
       if (columnKey === 'amount') {
-        return ((Number(valA) || 0) - (Number(valB) || 0)) * mult;
+        const diff = ((Number(valA) || 0) - (Number(valB) || 0)) * mult;
+        if (diff !== 0) return diff;
       }
       if (columnKey === 'date') {
-        const timeA = new Date(valA || 0).getTime();
-        const timeB = new Date(valB || 0).getTime();
-        return (timeA - timeB) * mult;
+        const parseExpTime = (v) => {
+          if (!v) return 0;
+          const str = String(v).trim();
+          const dmy = str.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{4})$/);
+          if (dmy) return new Date(Number(dmy[3]), Number(dmy[2]) - 1, Number(dmy[1])).getTime();
+          const t = new Date(str).getTime();
+          return Number.isFinite(t) ? t : 0;
+        };
+        const timeA = parseExpTime(valA);
+        const timeB = parseExpTime(valB);
+        if (timeA !== timeB) return (timeA - timeB) * mult;
+        // Deterministic tie-breaker for same-day expenses: voucher number then createdAt
+        const vDiff = String(a.voucherNo || '').localeCompare(String(b.voucherNo || ''), undefined, { numeric: true });
+        if (vDiff !== 0) return vDiff * mult;
+        return (new Date(a.createdAt || 0).getTime() - new Date(b.createdAt || 0).getTime()) * mult;
       }
       if (columnKey === 'voucherNo') {
         return String(valA || '').localeCompare(String(valB || ''), undefined, { numeric: true }) * mult;
@@ -1957,6 +1982,55 @@ export default function DigitalPrintExpenseModule({ autoOpenCreate = false, onMo
               </div>
             </div>
           </div>
+
+          {/* Negative Cash / Bank Overdraft Warning Banner (C-048) */}
+          {(() => {
+            const negCash = Number(ledgerBalances.cashClosing || 0) < -0.01;
+            const negBanks = effectiveBanks.filter(b => Number(ledgerBalances.banks?.[b]?.bankClosing || 0) < -0.01);
+            if (!negCash && negBanks.length === 0) return null;
+            return (
+              <div
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  flexWrap: 'wrap',
+                  gap: '0.5rem',
+                  padding: '0.55rem 0.9rem',
+                  borderRadius: '10px',
+                  background: 'rgba(239, 68, 68, 0.14)',
+                  border: '1px solid rgba(239, 68, 68, 0.38)',
+                  color: '#fca5a5',
+                  fontSize: '0.78rem',
+                  fontWeight: 700
+                }}
+              >
+                <span>
+                  ⚠️ Negative Closing Balance Alert:
+                  {negCash ? ` Cash in Hand is ₹${Number(ledgerBalances.cashClosing).toLocaleString('en-IN', { minimumFractionDigits: 2 })}` : ''}
+                  {negCash && negBanks.length > 0 ? ' • ' : ''}
+                  {negBanks.length > 0 ? `Overdrawn Bank(s): ${negBanks.map(b => `${b} (₹${Number(ledgerBalances.banks[b].bankClosing).toLocaleString('en-IN', { minimumFractionDigits: 2 })})`).join(', ')}` : ''}
+                  {' — verify Opening Balances or missing Cash IN / Contra receipts.'}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => { loadLedgerSettings(); setShowSettingsModal(true); }}
+                  style={{
+                    padding: '3px 10px',
+                    borderRadius: '6px',
+                    border: '1px solid rgba(248, 113, 113, 0.5)',
+                    background: 'rgba(239, 68, 68, 0.25)',
+                    color: '#ffffff',
+                    fontSize: '0.74rem',
+                    fontWeight: 800,
+                    cursor: 'pointer'
+                  }}
+                >
+                  Review Openings
+                </button>
+              </div>
+            );
+          })()}
 
           {/* ── Horizontally Scrollable Ledger Cards Container (2 Cards per Page / View) ── */}
           <div
@@ -2539,7 +2613,12 @@ export default function DigitalPrintExpenseModule({ autoOpenCreate = false, onMo
                             {item.category}
                           </td>
                           <td style={{ padding: '0.75rem 1rem', textAlign: 'right', fontWeight: 900, fontSize: '0.9rem', color: isIN ? '#34d399' : '#f87171' }}>
-                            {isIN ? '+' : '-'} ₹{(item.amount || 0).toLocaleString('en-IN')}
+                            <div>{isIN ? '+' : '-'} ₹{(item.amount || 0).toLocaleString('en-IN')}</div>
+                            {Number(item.gstRate) > 0 && (
+                              <div style={{ fontSize: '0.65rem', fontWeight: 700, color: item.itcEligible ? '#10b981' : '#94a3b8', marginTop: '2px' }}>
+                                GST {item.gstRate}% (₹{Number(item.gstAmount || 0).toFixed(0)}){item.itcEligible ? ' · ITC' : ''}
+                              </div>
+                            )}
                           </td>
                           <td style={{ padding: '0.75rem 1rem', color: 'var(--text-muted)' }}>
                             <div style={{ display: 'flex', flexDirection: 'column', gap: '3px', alignItems: 'flex-start' }}>
@@ -3733,6 +3812,78 @@ export default function DigitalPrintExpenseModule({ autoOpenCreate = false, onMo
                   />
                 </div>
               </div>
+
+              {/* Optional GST & ITC Details for Expense Register (C-025) */}
+              {transactionMode !== 'CONTRA' && (
+                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: '0.75rem', padding: '0.65rem 0.75rem', borderRadius: '8px', background: 'rgba(99, 102, 241, 0.06)', border: '1px solid rgba(99, 102, 241, 0.2)' }}>
+                  <div>
+                    <label style={{ fontSize: '0.68rem', fontWeight: 800, color: 'var(--text-muted)', textTransform: 'uppercase' }}>GST Rate (%)</label>
+                    <select
+                      value={formVal.gstRate ?? 0}
+                      onChange={e => {
+                        const rate = Number(e.target.value) || 0;
+                        const amt = Number(formVal.amount) || 0;
+                        const calcGst = rate > 0 && amt > 0 ? Math.round(((amt * rate) / (100 + rate)) * 100) / 100 : 0;
+                        setFormVal(prev => ({
+                          ...prev,
+                          gstRate: rate,
+                          gstAmount: calcGst > 0 ? String(calcGst) : '',
+                          itcEligible: rate > 0 && (prev.vendorGstin || '').trim().length >= 15
+                        }));
+                      }}
+                      style={{ width: '100%', marginTop: 4, fontSize: '0.8rem' }}
+                    >
+                      <option value={0}>0% (No GST)</option>
+                      <option value={5}>5% GST</option>
+                      <option value={12}>12% GST</option>
+                      <option value={18}>18% GST</option>
+                      <option value={28}>28% GST</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label style={{ fontSize: '0.68rem', fontWeight: 800, color: 'var(--text-muted)', textTransform: 'uppercase' }}>Vendor GSTIN (ITC)</label>
+                    <input
+                      type="text"
+                      maxLength={15}
+                      placeholder="15-char GSTIN"
+                      value={formVal.vendorGstin || ''}
+                      onChange={e => {
+                        const g = e.target.value.toUpperCase();
+                        setFormVal(prev => ({
+                          ...prev,
+                          vendorGstin: g,
+                          itcEligible: (Number(prev.gstRate) || 0) > 0 && g.trim().length >= 15
+                        }));
+                      }}
+                      style={{ width: '100%', marginTop: 4, fontSize: '0.8rem', textTransform: 'uppercase' }}
+                    />
+                  </div>
+                  <div style={{ display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}>
+                    <label style={{ fontSize: '0.68rem', fontWeight: 800, color: 'var(--text-muted)', textTransform: 'uppercase' }}>GST ₹ &amp; ITC</label>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '6px', marginTop: 4 }}>
+                      <input
+                        type="number"
+                        step="0.01"
+                        min="0"
+                        placeholder="0"
+                        disabled={(Number(formVal.gstRate) || 0) === 0}
+                        value={formVal.gstAmount ?? ''}
+                        onChange={e => setFormVal(prev => ({ ...prev, gstAmount: e.target.value }))}
+                        style={{ width: '74px', fontSize: '0.8rem', padding: '0.35rem 0.45rem' }}
+                      />
+                      <label style={{ display: 'flex', alignItems: 'center', gap: '4px', fontSize: '0.72rem', fontWeight: 700, cursor: 'pointer', whiteSpace: 'nowrap' }}>
+                        <input
+                          type="checkbox"
+                          disabled={(Number(formVal.gstRate) || 0) === 0}
+                          checked={Boolean(formVal.itcEligible)}
+                          onChange={e => setFormVal(prev => ({ ...prev, itcEligible: e.target.checked }))}
+                        />
+                        ITC
+                      </label>
+                    </div>
+                  </div>
+                </div>
+              )}
 
               {/* Description */}
               <div>

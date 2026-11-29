@@ -423,6 +423,7 @@ export default function EliteBillingDepartment({
     purchaseType: 'inventory', // 'inventory' (Inventory Purchase), 'expense' (Expense Purchase), or 'asset' (Asset Purchase)
     ourChallanNo: '',
     date: new Date().toISOString().split('T')[0],
+    billDate: new Date().toISOString().split('T')[0],
     vendor: {
       vendorId: '',
       name: '',
@@ -436,11 +437,13 @@ export default function EliteBillingDepartment({
       city: '',
       state: 'Gujarat',
       stateCode: '24',
-      country: 'India'
+      country: 'India',
+      taxTreatment: 'Registered B2B'
     },
     vendorName: '',
     items: [createEmptyPurchaseItem()],
     enableRoundOff: true,
+    freightCharges: 0,
     manualRoundOff: undefined,
     enableTds: false,
     tdsSection: '194C',
@@ -560,13 +563,15 @@ export default function EliteBillingDepartment({
       sgstAmount = totalTax / 2;
     }
 
-    const rawGrandTotal = netSubtotal + totalTax;
+    const rawGrandTotal = netSubtotal + totalTax + (parseFloat(purchaseForm.freightCharges) || 0);
     let grandTotal = rawGrandTotal;
     let roundOff = 0;
 
     if (purchaseForm.enableRoundOff !== false) {
       if (purchaseForm.manualRoundOff !== undefined && purchaseForm.manualRoundOff !== '') {
-        roundOff = parseFloat(purchaseForm.manualRoundOff);
+        const parsedManual = parseFloat(purchaseForm.manualRoundOff) || 0;
+        // Clamp manual round-off to ±₹10 (C-031)
+        roundOff = Math.max(-10, Math.min(10, parsedManual));
         grandTotal = parseFloat((rawGrandTotal + roundOff).toFixed(2));
       } else {
         grandTotal = Math.round(rawGrandTotal);
@@ -588,6 +593,7 @@ export default function EliteBillingDepartment({
       items: updatedItems,
       subtotal: parseFloat(subtotal.toFixed(2)),
       discountTotal: parseFloat(discountTotal.toFixed(2)),
+      freightCharges: parseFloat((parseFloat(purchaseForm.freightCharges) || 0).toFixed(2)),
       netSubtotal: parseFloat(netSubtotal.toFixed(2)),
       cgstAmount: parseFloat(cgstAmount.toFixed(2)),
       sgstAmount: parseFloat(sgstAmount.toFixed(2)),
@@ -600,7 +606,7 @@ export default function EliteBillingDepartment({
       netPayable,
       balanceDue: parseFloat(balanceDue.toFixed(2))
     };
-  }, [purchaseForm.items, purchaseForm.enableRoundOff, purchaseForm.manualRoundOff, purchaseForm.enableTds, purchaseForm.tdsRate, purchaseForm.discountType, purchaseForm.discountValue, purchaseForm.taxType, purchaseForm.gstRate, purchaseForm.paidAmount]);
+  }, [purchaseForm.items, purchaseForm.freightCharges, purchaseForm.enableRoundOff, purchaseForm.manualRoundOff, purchaseForm.enableTds, purchaseForm.tdsRate, purchaseForm.discountType, purchaseForm.discountValue, purchaseForm.taxType, purchaseForm.gstRate, purchaseForm.paidAmount]);
 
   // Real-time Duplicate Purchase Entry Guard (Vendor + Bill No, or complete details)
   const duplicatePurchaseMatch = useMemo(() => {
@@ -702,9 +708,12 @@ export default function EliteBillingDepartment({
     if (matchedBilling) {
       const resolvedName = matchedBilling.name || selectedName;
       const resolvedBiz = matchedBilling.businessName || resolvedName;
+      const gCode = (matchedBilling.gstin || '').trim();
+      const resolvedStateCode = (/^[0-9]{2}/.test(gCode) ? gCode.slice(0, 2) : '') || matchedBilling.stateCode || '24';
       setPurchaseForm(prev => ({
         ...prev,
         vendorName: resolvedBiz || resolvedName,
+        taxType: resolvedStateCode !== '24' ? 'IGST' : 'CGST_SGST',
         vendor: {
           vendorId: matchedBilling._id || matchedBilling.id || '',
           name: resolvedName,
@@ -717,8 +726,9 @@ export default function EliteBillingDepartment({
           pincode: matchedBilling.pincode || '',
           city: matchedBilling.city || '',
           state: matchedBilling.state || 'Gujarat',
-          stateCode: matchedBilling.stateCode || '24',
-          country: matchedBilling.country || 'India'
+          stateCode: resolvedStateCode,
+          country: matchedBilling.country || 'India',
+          taxTreatment: matchedBilling.taxTreatment || 'Registered B2B'
         }
       }));
       return;
@@ -732,9 +742,12 @@ export default function EliteBillingDepartment({
 
     if (matchedPurchase && matchedPurchase.vendor) {
       const pv = matchedPurchase.vendor;
+      const pGst = (pv.gstin || '').trim();
+      const resolvedStateCode = (/^[0-9]{2}/.test(pGst) ? pGst.slice(0, 2) : '') || pv.stateCode || '24';
       setPurchaseForm(prev => ({
         ...prev,
         vendorName: pv.businessName || pv.name || selectedName,
+        taxType: resolvedStateCode !== '24' ? 'IGST' : 'CGST_SGST',
         vendor: {
           vendorId: pv.vendorId || '',
           name: pv.name || selectedName,
@@ -747,8 +760,9 @@ export default function EliteBillingDepartment({
           pincode: pv.pincode || '',
           city: pv.city || '',
           state: pv.state || 'Gujarat',
-          stateCode: pv.stateCode || '24',
-          country: pv.country || 'India'
+          stateCode: resolvedStateCode,
+          country: pv.country || 'India',
+          taxTreatment: pv.taxTreatment || 'Registered B2B'
         }
       }));
       return;
@@ -949,6 +963,8 @@ export default function EliteBillingDepartment({
       purchaseType: p.purchaseType || 'inventory',
       ourChallanNo: p.ourChallanNo || '',
       date: p.date ? (typeof p.date === 'string' && p.date.includes('T') ? p.date.split('T')[0] : (p.date instanceof Date ? p.date.toISOString().split('T')[0] : p.date)) : new Date().toISOString().split('T')[0],
+      billDate: p.billDate ? (typeof p.billDate === 'string' && p.billDate.includes('T') ? p.billDate.split('T')[0] : (p.billDate instanceof Date ? p.billDate.toISOString().split('T')[0] : p.billDate)) : (p.date ? (typeof p.date === 'string' && p.date.includes('T') ? p.date.split('T')[0] : p.date) : new Date().toISOString().split('T')[0]),
+      freightCharges: Number(p.freightCharges) || 0,
       vendor: {
         vendorId: p.vendor?.vendorId || matchedVendorMaster?._id || matchedVendorMaster?.id || '',
         name: p.vendor?.name || matchedVendorMaster?.name || p.vendorName || '',
@@ -1481,7 +1497,9 @@ export default function EliteBillingDepartment({
       purchaseType: purchaseForm.purchaseType || 'inventory',
       ourChallanNo: purchaseForm.ourChallanNo || '',
       date: purchaseForm.date || new Date().toISOString().split('T')[0],
+      billDate: purchaseForm.billDate || purchaseForm.date || new Date().toISOString().split('T')[0],
       dueDate: purchaseForm.dueDate || undefined,
+      freightCharges: parseFloat(purchaseForm.freightCharges) || 0,
       vendor: {
         vendorId: (purchaseForm.vendor?.vendorId && /^[0-9a-fA-F]{24}$/.test(purchaseForm.vendor.vendorId)) ? purchaseForm.vendor.vendorId : undefined,
         name: purchaseForm.vendor?.name || vendorFinalName.trim(),
@@ -1842,15 +1860,16 @@ export default function EliteBillingDepartment({
         if (!purchaseFilters.status.includes(statusKey)) return false;
       }
 
-      // 6. Date Range Filter
+      // 6. Date Range Filter (strictly exclude missing/unparseable dates when range active — C-027)
       const pDs = purchaseDateRange?.dateStart || (purchaseDateRange?.start ? toLocalYMD(purchaseDateRange.start) : '');
       const pDe = purchaseDateRange?.dateEnd || (purchaseDateRange?.end ? toLocalYMD(purchaseDateRange.end) : '');
       if (pDs || pDe) {
-        const rawDate = p.date || p.billDate || p.createdAt || p.dueDate;
+        const rawDate = p.billDate || p.date || p.createdAt || p.dueDate;
         if (!rawDate) return false;
         const pDateStr = toLocalYMD(rawDate);
-        if (pDs && pDateStr && pDateStr < pDs) return false;
-        if (pDe && pDateStr && pDateStr > pDe) return false;
+        if (!pDateStr) return false;
+        if (pDs && pDateStr < pDs) return false;
+        if (pDe && pDateStr > pDe) return false;
       }
 
       return true;
@@ -3184,10 +3203,11 @@ export default function EliteBillingDepartment({
   }, [datePreset, customDateStart, customDateEnd]);
 
   const periodInvoices = useMemo(() => {
+    const active = invoices.filter(inv => inv.invoiceStatus !== 'CANCELLED' && inv.status !== 'CANCELLED');
     const ds = activeRange?.dateStart || (activeRange?.start ? toLocalYMD(activeRange.start) : '');
     const de = activeRange?.dateEnd || (activeRange?.end ? toLocalYMD(activeRange.end) : '');
-    if (!ds && !de) return invoices;
-    return invoices.filter(inv => {
+    if (!ds && !de) return active;
+    return active.filter(inv => {
       const dateVal = inv.invoiceDate || inv.date || inv.createdAt;
       if (!dateVal) return true;
       const invDateStr = toLocalYMD(dateVal);
@@ -3196,6 +3216,38 @@ export default function EliteBillingDepartment({
       return true;
     });
   }, [invoices, activeRange]);
+
+  // Missing Invoice Sequence Number Gap Detector (C-026)
+  const missingInvoiceSequences = useMemo(() => {
+    const bySeries = new Map();
+    invoices
+      .filter(inv => inv.invoiceStatus !== 'CANCELLED' && inv.status !== 'CANCELLED' && inv.invoiceNo)
+      .forEach(inv => {
+        const noStr = String(inv.invoiceNo).trim();
+        const m = noStr.match(/^(.*?)(\d+)$/);
+        if (!m) return;
+        const prefix = m[1] || 'SEQ';
+        const seqNum = parseInt(inv.invoiceSeq || m[2], 10);
+        if (!Number.isFinite(seqNum) || seqNum <= 0) return;
+        if (!bySeries.has(prefix)) bySeries.set(prefix, { prefix, nums: new Set() });
+        bySeries.get(prefix).nums.add(seqNum);
+      });
+    const gaps = [];
+    bySeries.forEach(({ prefix, nums }) => {
+      if (nums.size < 2) return;
+      const sorted = Array.from(nums).sort((a, b) => a - b);
+      const minSeq = sorted[0];
+      const maxSeq = sorted[sorted.length - 1];
+      if (maxSeq - minSeq > 500) return; // guard against non-contiguous legacy imports
+      for (let n = minSeq + 1; n < maxSeq; n++) {
+        if (!nums.has(n)) {
+          gaps.push(`${prefix}${n}`);
+          if (gaps.length >= 15) break;
+        }
+      }
+    });
+    return gaps;
+  }, [invoices]);
 
   const getAmountWithoutGst = useCallback((inv) => {
     if (!inv) return 0;
@@ -3240,13 +3292,13 @@ export default function EliteBillingDepartment({
     periodInvoices.forEach(inv => {
       const netReceivable = getInvoiceNetReceivable(inv);
       const paid = Number(inv.paidAmount || 0);
-      const effectiveTds = inv.enableTds ? Number(inv.tdsAmount || 0) : 0;
-      const balance = inv.balanceDue != null ? Number(inv.balanceDue) : Math.max(0, netReceivable - paid);
+      // Keep balance tied directly to Net Receivable - Paid so Received + Pending reconciles cleanly (C-047)
+      const balance = Math.max(0, parseFloat((netReceivable - paid).toFixed(2)));
 
       totalInvoiced += netReceivable;
       totalPaid += paid;
       totalBalanceDue += balance;
-      if (inv.paymentStatus === 'PAID' || (netReceivable - paid) <= 0) {
+      if (inv.paymentStatus === 'PAID' || balance <= 0.01) {
         paidCount++;
       } else {
         unpaidCount++;
@@ -4732,7 +4784,7 @@ export default function EliteBillingDepartment({
             stateCode: newStateCode,
             country: geo.country || 'India'
           },
-          taxType: newStateCode !== '24' ? 'IGST' : (f.taxType || 'CGST_SGST')
+          taxType: newStateCode !== '24' ? 'IGST' : 'CGST_SGST'
         }));
       }
     } catch (err) {
@@ -4773,7 +4825,7 @@ export default function EliteBillingDepartment({
             country: geo.country || 'India',
             pincode: (!f.vendor.pincode || f.vendor.pincode.length < 5) ? (geo.pincode || f.vendor.pincode) : f.vendor.pincode
           },
-          taxType: newStateCode !== '24' ? 'IGST' : (f.taxType || 'CGST_SGST')
+          taxType: newStateCode !== '24' ? 'IGST' : 'CGST_SGST'
         }));
       }
     }
@@ -4791,7 +4843,7 @@ export default function EliteBillingDepartment({
           state: inferred.state || f.vendor.state,
           stateCode: inferred.stateCode || f.vendor.stateCode
         },
-        taxType: inferred.stateCode !== '24' ? 'IGST' : (f.taxType || 'CGST_SGST')
+        taxType: inferred.stateCode !== '24' ? 'IGST' : 'CGST_SGST'
       }));
     } else {
       setPurchaseForm(f => ({
@@ -4812,7 +4864,7 @@ export default function EliteBillingDepartment({
         stateCode: code,
         country: f.vendor.country || 'India'
       },
-      taxType: code !== '24' ? 'IGST' : (f.taxType || 'CGST_SGST')
+      taxType: code !== '24' ? 'IGST' : 'CGST_SGST'
     }));
   };
 
@@ -4827,9 +4879,22 @@ export default function EliteBillingDepartment({
       alert('Please enter a valid 10-12 digit phone number');
       return;
     }
-    const cleanGstin = (custForm.gstin || '').trim();
+    const cleanGstin = (custForm.gstin || '').trim().toUpperCase();
     if (cleanGstin && !/^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z]{1}[1-9A-Z]{1}Z[0-9A-Z]{1}$/i.test(cleanGstin)) {
       alert('Please enter a valid 15-character GSTIN (e.g. 24AAAAA0000A1Z5)');
+      return;
+    }
+    // Duplicate Customer GSTIN or Phone Guard (C-083)
+    const dupCust = (customers || []).find(c => {
+      if (editingCustomerId && String(c._id || c.id) === String(editingCustomerId)) return false;
+      const existingG = (c.gstin || '').trim().toUpperCase();
+      const existingP = (c.phone || '').trim().replace(/[\s\-+]/g, '');
+      const gstMatch = cleanGstin && existingG && existingG === cleanGstin;
+      const phoneMatch = cleanPhone && cleanPhone.length >= 10 && existingP && existingP === cleanPhone;
+      return gstMatch || phoneMatch;
+    });
+    if (dupCust) {
+      alert(`Duplicate Customer Warning: "${dupCust.businessName || dupCust.name}" already uses this ${cleanGstin && (dupCust.gstin || '').trim().toUpperCase() === cleanGstin ? 'GSTIN' : 'Phone Number'}. Please update the existing customer record instead.`);
       return;
     }
     try {
@@ -4874,19 +4939,30 @@ export default function EliteBillingDepartment({
       alert('Vendor Contact / Representative Name is required');
       return;
     }
+    const cleanVendorGstin = (vendorForm.gstin || '').trim().toUpperCase();
+    if (cleanVendorGstin && !/^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z]{1}[1-9A-Z]{1}Z[0-9A-Z]{1}$/i.test(cleanVendorGstin)) {
+      alert('Please enter a valid 15-character Vendor GSTIN (e.g. 24AAAAA0000A1Z5)');
+      return;
+    }
+    const vendorPayload = {
+      ...vendorForm,
+      gstin: cleanVendorGstin,
+      stateCode: (/^[0-9]{2}/.test(cleanVendorGstin) ? cleanVendorGstin.slice(0, 2) : vendorForm.stateCode) || '24',
+      taxTreatment: vendorForm.taxTreatment || (cleanVendorGstin ? 'Registered B2B' : 'Unregistered B2C')
+    };
     try {
       if (editingVendorId) {
-        const res = await api.updateBillingVendor(editingVendorId, vendorForm);
+        const res = await api.updateBillingVendor(editingVendorId, vendorPayload);
         setVendorsList(prev => prev.map(v => ((v._id || v.id) === editingVendorId ? res.data : v)));
         triggerPushNotification('✏️ Vendor Updated', `Vendor "${vendorForm.name}" updated.`, 'success');
       } else {
-        const res = await api.createBillingVendor({ ...vendorForm, companyEntity });
+        const res = await api.createBillingVendor({ ...vendorPayload, companyEntity });
         setVendorsList(prev => [...prev, res.data]);
         triggerPushNotification('🏢 Vendor Created', `Vendor "${vendorForm.name}" registered.`, 'success');
       }
       setShowVendorModal(false);
       setEditingVendorId(null);
-      setVendorForm({ name: '', businessName: '', phone: '', email: '', gstin: '', billingAddress: '', pincode: '', city: '', state: 'Gujarat', stateCode: '24', country: 'India', vendorType: 'General Supplier' });
+      setVendorForm({ name: '', businessName: '', phone: '', email: '', gstin: '', billingAddress: '', pincode: '', city: '', state: 'Gujarat', stateCode: '24', country: 'India', vendorType: 'General Supplier', taxTreatment: 'Registered B2B' });
     } catch (err) {
       alert(err.message || 'Failed to save vendor');
     }
@@ -4915,6 +4991,11 @@ export default function EliteBillingDepartment({
   const handleSaveItem = async () => {
     if (!itemForm.itemName || !itemForm.unitPrice) {
       alert('Item Name and Price are required');
+      return;
+    }
+    const cleanHsn = (itemForm.hsnCode || '').trim();
+    if (!/^\d{4,8}$/.test(cleanHsn)) {
+      alert('Valid 4 to 8 digit HSN / SAC Code is mandatory for GST compliance.');
       return;
     }
     try {
@@ -5166,6 +5247,29 @@ export default function EliteBillingDepartment({
       {/* ── TAB 1: INVOICES DIRECTORY ───────────────────────────────────────── */}
       {activeTab === 'invoices' && (
         <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+          {missingInvoiceSequences.length > 0 && (
+            <div
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                flexWrap: 'wrap',
+                gap: '0.5rem',
+                padding: '0.55rem 0.9rem',
+                borderRadius: '10px',
+                background: 'rgba(245, 158, 11, 0.14)',
+                border: '1px solid rgba(245, 158, 11, 0.35)',
+                color: '#d97706',
+                fontSize: '0.78rem',
+                fontWeight: 700
+              }}
+            >
+              <span>
+                ⚠️ Missing Invoice Sequence Numbers Detected ({missingInvoiceSequences.length}): {missingInvoiceSequences.slice(0, 8).join(', ')}{missingInvoiceSequences.length > 8 ? ` +${missingInvoiceSequences.length - 8} more` : ''}
+              </span>
+              <span style={{ fontSize: '0.72rem', opacity: 0.9 }}>Check cancelled or deleted bills for GST audit trail</span>
+            </div>
+          )}
 
           {/* Search & Status Filters */}
           <div className="glass-panel" style={{ padding: '0.85rem 1.25rem', display: 'flex', gap: '0.8rem', flexWrap: 'wrap', alignItems: 'center' }}>
@@ -8443,12 +8547,35 @@ export default function EliteBillingDepartment({
                 </div>
 
                 <div>
-                  <label style={labelStyle}>Inward / Bill Date *</label>
+                  <label style={labelStyle}>Inward Date *</label>
                   <input
                     type="date"
                     required
                     value={formatForInputDate(purchaseForm.date)}
                     onChange={e => setPurchaseForm(f => ({ ...f, date: e.target.value }))}
+                    style={inputStyle}
+                  />
+                </div>
+
+                <div>
+                  <label style={labelStyle}>
+                    Supplier Bill Date
+                    {(() => {
+                      const refStr = purchaseForm.billDate || purchaseForm.date;
+                      const d = refStr ? new Date(refStr) : new Date();
+                      if (isNaN(d.getTime())) return null;
+                      const sy = d.getMonth() >= 3 ? d.getFullYear() : d.getFullYear() - 1;
+                      return (
+                        <span style={{ marginLeft: '6px', fontSize: '0.68rem', padding: '1px 6px', borderRadius: '4px', background: 'rgba(99,102,241,0.2)', color: '#c7d2fe' }}>
+                          FY {sy}-{String(sy + 1).slice(-2)}
+                        </span>
+                      );
+                    })()}
+                  </label>
+                  <input
+                    type="date"
+                    value={formatForInputDate(purchaseForm.billDate || purchaseForm.date)}
+                    onChange={e => setPurchaseForm(f => ({ ...f, billDate: e.target.value }))}
                     style={inputStyle}
                   />
                 </div>
@@ -8469,6 +8596,17 @@ export default function EliteBillingDepartment({
                     <option value="CGST_SGST">Intra-State (CGST + SGST)</option>
                     <option value="IGST">Inter-State (IGST)</option>
                   </select>
+                  {(() => {
+                    const vCode = String(purchaseForm.vendor?.stateCode || '').trim() || (/^[0-9]{2}/.test(purchaseForm.vendor?.gstin || '') ? purchaseForm.vendor.gstin.slice(0, 2) : '24');
+                    const expectedIgst = vCode !== '24';
+                    const isMismatched = (expectedIgst && purchaseForm.taxType !== 'IGST') || (!expectedIgst && purchaseForm.taxType === 'IGST');
+                    if (!isMismatched) return null;
+                    return (
+                      <div style={{ fontSize: '0.68rem', color: '#fbbf24', marginTop: '3px', fontWeight: 700 }}>
+                        ⚠️ State Code {vCode} suggests {expectedIgst ? 'IGST' : 'CGST + SGST'}
+                      </div>
+                    );
+                  })()}
                 </div>
               </div>
 
@@ -9074,7 +9212,21 @@ export default function EliteBillingDepartment({
                     </>
                   )}
 
-                  {/* Round Off Checkbox & Value */}
+                  {/* Freight / Transport Charges & Round Off */}
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '0.82rem', color: '#cbd5e1', marginTop: '0.2rem', paddingTop: '0.3rem', borderTop: '1px dashed rgba(255, 255, 255, 0.14)' }}>
+                    <span style={{ fontWeight: 600 }}>Freight / Transport (₹)</span>
+                    <input
+                      type="number"
+                      step="0.01"
+                      min="0"
+                      placeholder="0.00"
+                      value={purchaseForm.freightCharges === 0 || purchaseForm.freightCharges === '0' ? '' : (purchaseForm.freightCharges ?? '')}
+                      onChange={e => setPurchaseForm(f => ({ ...f, freightCharges: e.target.value === '' ? 0 : Math.max(0, parseFloat(e.target.value) || 0) }))}
+                      style={{ width: '90px', padding: '0.25rem 0.5rem', fontSize: '0.85rem', fontWeight: 700, background: 'rgba(11, 17, 32, 0.88)', border: '1px solid rgba(255, 255, 255, 0.16)', borderRadius: '5px', color: '#ffffff', textAlign: 'right' }}
+                    />
+                  </div>
+
+                  {/* Round Off Checkbox & Value (Clamped ±₹10) */}
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '0.82rem', color: '#cbd5e1', marginTop: '0.2rem', paddingTop: '0.3rem', borderTop: '1px dashed rgba(255, 255, 255, 0.14)' }}>
                     <label style={{ display: 'flex', alignItems: 'center', gap: '0.35rem', cursor: 'pointer', fontWeight: 600 }}>
                       <input
@@ -9082,17 +9234,30 @@ export default function EliteBillingDepartment({
                         checked={purchaseForm.enableRoundOff !== false}
                         onChange={e => setPurchaseForm(f => ({ ...f, enableRoundOff: e.target.checked, manualRoundOff: undefined }))}
                       />
-                      Round Off Total
+                      Round Off Total (±₹10 max)
                     </label>
                     <input
                       type="number"
                       step="0.01"
+                      min="-10"
+                      max="10"
                       disabled={purchaseForm.enableRoundOff === false}
                       value={purchaseForm.manualRoundOff !== undefined ? purchaseForm.manualRoundOff : calculatedPurchase.roundOff}
-                      onChange={e => setPurchaseForm(f => ({ ...f, manualRoundOff: e.target.value === '' ? undefined : parseFloat(e.target.value), enableRoundOff: true }))}
+                      onChange={e => {
+                        if (e.target.value === '') {
+                          setPurchaseForm(f => ({ ...f, manualRoundOff: undefined, enableRoundOff: true }));
+                          return;
+                        }
+                        const parsed = parseFloat(e.target.value);
+                        if (!isNaN(parsed) && Math.abs(parsed) > 10) {
+                          triggerPushNotification('⚠️ Round-Off Limit', 'Manual round-off is capped at ±₹10.00.', 'warning');
+                          return;
+                        }
+                        setPurchaseForm(f => ({ ...f, manualRoundOff: parsed, enableRoundOff: true }));
+                      }}
                       onBlur={e => { if (e.target.value === '') setPurchaseForm(f => ({ ...f, manualRoundOff: undefined })); }}
                       style={{ width: '90px', padding: '0.25rem 0.5rem', fontSize: '0.85rem', fontWeight: 700, background: 'rgba(11, 17, 32, 0.88)', border: '1px solid rgba(255, 255, 255, 0.16)', borderRadius: '5px', color: '#ffffff', textAlign: 'right' }}
-                      title="Auto-calculated. Edit to set manually."
+                      title="Auto-calculated (±₹10 cap)."
                     />
                   </div>
 
@@ -9565,7 +9730,45 @@ export default function EliteBillingDepartment({
                 </div>
               )}
 
-              <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.75rem', marginTop: '0.5rem' }}>
+              <div style={{ display: 'flex', justifyContent: 'flex-end', flexWrap: 'wrap', gap: '0.75rem', marginTop: '0.5rem' }}>
+                <button
+                  type="button"
+                  onClick={async () => {
+                    const p = viewPurchaseModal;
+                    const amtStr = window.prompt(`Enter Purchase Return / Debit Note Amount (₹) for Bill #${p.purchaseNo}:`, '0');
+                    const amt = parseFloat(amtStr || '0');
+                    if (!amt || amt <= 0) return;
+                    if (amt > Number(p.grandTotal || p.totalAmount || 0)) {
+                      alert('Debit Note amount cannot exceed the original bill total.');
+                      return;
+                    }
+                    const reason = window.prompt('Return / Debit Note Reason (e.g. Defective cloth / Rate difference):', 'Goods Returned / Rate Difference') || 'Goods Returned';
+                    const existingNotes = Array.isArray(p.debitNotes) ? p.debitNotes : [];
+                    const dnNo = `DN-${String(existingNotes.length + 1).padStart(2, '0')}/${p.purchaseNo || 'PUR'}`;
+                    const nextGrand = Math.max(0, Number(p.grandTotal || p.totalAmount || 0) - amt);
+                    const nextBal = Math.max(0, nextGrand - Number(p.paidAmount || 0) - Number(p.tdsAmount || 0));
+                    const nextDebitNotes = [...existingNotes, { debitNoteNo: dnNo, date: new Date().toISOString(), amount: amt, reason, createdBy: currentUser?.name || 'Admin' }];
+                    try {
+                      const res = await api.updateBillingPurchase(p._id || p.id, {
+                        debitNotes: nextDebitNotes,
+                        grandTotal: nextGrand,
+                        totalAmount: nextGrand,
+                        balanceDue: nextBal,
+                        paymentStatus: nextBal <= 0 ? 'PAID' : (Number(p.paidAmount || 0) > 0 ? 'PARTIALLY_PAID' : 'UNPAID'),
+                        notes: `${p.notes ? p.notes + ' | ' : ''}Debit Note ${dnNo}: -₹${amt} (${reason})`
+                      });
+                      const updated = res?.data || { ...p, debitNotes: nextDebitNotes, grandTotal: nextGrand, totalAmount: nextGrand, balanceDue: nextBal };
+                      setPurchases(prev => prev.map(x => ((x._id || x.id) === (p._id || p.id) ? updated : x)));
+                      setViewPurchaseModal(updated);
+                      triggerPushNotification('Debit Note Recorded 📝', `${dnNo} (-₹${amt.toFixed(2)}) posted cleanly.`, 'success');
+                    } catch (err) {
+                      alert(err.message || 'Failed to record Debit Note');
+                    }
+                  }}
+                  style={{ padding: '0.5rem 1.05rem', background: 'rgba(239, 68, 68, 0.16)', color: '#f87171', border: '1px solid rgba(239, 68, 68, 0.4)', borderRadius: '6px', fontWeight: 800, cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '4px' }}
+                >
+                  <RotateCcw size={14} /> Purchase Return / Debit Note
+                </button>
                 <button
                   type="button"
                   onClick={() => {
@@ -9998,6 +10201,22 @@ export default function EliteBillingDepartment({
             </div>
 
             <div>
+              <label style={labelStyle}>GST Tax Treatment (C-089)</label>
+              <select
+                value={custForm.taxTreatment || (custForm.gstin ? 'Registered B2B' : 'Unregistered B2C')}
+                onChange={e => setCustForm(f => ({ ...f, taxTreatment: e.target.value }))}
+                style={inputStyle}
+              >
+                <option value="Registered B2B">Registered B2B (Regular)</option>
+                <option value="Unregistered B2C">Unregistered B2C (Consumer)</option>
+                <option value="SEZ">SEZ Supply (Zero-Rated)</option>
+                <option value="Export / LUT">Export / Under LUT</option>
+                <option value="Deemed Export">Deemed Export</option>
+                <option value="Composite">Composition Scheme</option>
+              </select>
+            </div>
+
+            <div>
               <label style={labelStyle}>Billing Address</label>
               <textarea rows={2} value={custForm.billingAddress} onChange={e => setCustForm(f => ({ ...f, billingAddress: e.target.value }))} style={inputStyle} />
             </div>
@@ -10129,6 +10348,20 @@ export default function EliteBillingDepartment({
                   placeholder="e.g. 24AAAAA0000A1Z5"
                 />
               </div>
+            </div>
+
+            <div>
+              <label style={labelStyle}>Vendor Tax Treatment</label>
+              <select
+                value={vendorForm.taxTreatment || (vendorForm.gstin ? 'Registered B2B' : 'Unregistered B2C')}
+                onChange={e => setVendorForm(f => ({ ...f, taxTreatment: e.target.value }))}
+                style={inputStyle}
+              >
+                <option value="Registered B2B">Registered B2B (Regular)</option>
+                <option value="Unregistered B2C">Unregistered B2C</option>
+                <option value="SEZ">SEZ Supplier</option>
+                <option value="Composite">Composition Scheme</option>
+              </select>
             </div>
 
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.6rem' }}>
@@ -10299,13 +10532,23 @@ export default function EliteBillingDepartment({
 
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.6rem' }}>
               <div>
-                <label style={labelStyle}>HSN Code</label>
-                <input type="text" value={itemForm.hsnCode} onChange={e => setItemForm(f => ({ ...f, hsnCode: e.target.value }))} style={inputStyle} />
+                <label style={labelStyle}>HSN / SAC Code * (4-8 digits)</label>
+                <input type="text" required value={itemForm.hsnCode} onChange={e => setItemForm(f => ({ ...f, hsnCode: e.target.value }))} style={inputStyle} placeholder="e.g. 998821 or 5407" />
               </div>
               <div>
                 <label style={labelStyle}>Unit Price (₹) *</label>
                 <input type="number" value={itemForm.unitPrice} onChange={e => setItemForm(f => ({ ...f, unitPrice: e.target.value }))} style={inputStyle} />
               </div>
+            </div>
+
+            <div>
+              <label style={labelStyle}>Tax Treatment / Supply Preference</label>
+              <select value={itemForm.taxTreatment || 'Taxable'} onChange={e => setItemForm(f => ({ ...f, taxTreatment: e.target.value }))} style={inputStyle}>
+                <option value="Taxable">Taxable Supply</option>
+                <option value="Nil Rated">Nil Rated (0%)</option>
+                <option value="Exempted">Exempted Supply</option>
+                <option value="Non-GST">Non-GST Supply</option>
+              </select>
             </div>
 
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.6rem' }}>
