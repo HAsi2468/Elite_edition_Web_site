@@ -1264,39 +1264,6 @@ export default function App() {
   }, [activeDepartment]);
 
   useEffect(() => {
-    const handleHashChange = () => {
-      const route = resolveActiveRoute(window.location.hash);
-      window.__ELITE_ROUTER_QUERY = route.query;
-      window.dispatchEvent(new CustomEvent('elite-route-change', { detail: route }));
-      if (route.isNotFound) {
-        setNotFoundHash(window.location.hash || `#${route.path || ''}`);
-        setActiveTab('not-found');
-        return;
-      }
-      if (route.tab) {
-        const targetDept = route.dept || getDepartmentForTab(route.tab);
-        const deptForbidden = Boolean(targetDept && !isMasterOrMainAdmin && !isCompanyAllowed(targetDept));
-        if (deptForbidden) {
-          setActiveTab('no-access');
-          return;
-        }
-        if (route.tab === 'admin' && !isSuperOrAdmin) {
-          setActiveTab('no-access');
-          return;
-        }
-        if (route.tab !== activeTab) {
-          setActiveTab(route.tab);
-          if (targetDept && targetDept !== activeDepartment) {
-            setActiveDepartment(targetDept);
-          }
-        }
-      }
-    };
-    window.addEventListener('hashchange', handleHashChange);
-    return () => window.removeEventListener('hashchange', handleHashChange);
-  }, [activeTab, activeDepartment, isMasterOrMainAdmin, isSuperOrAdmin, currentUser]);
-
-  useEffect(() => {
     const handleResize = () => setIsMobile(window.innerWidth <= 850);
     window.addEventListener('resize', handleResize);
     return () => window.removeEventListener('resize', handleResize);
@@ -1480,6 +1447,39 @@ export default function App() {
     }
     return false;
   };
+
+  useEffect(() => {
+    const handleHashChange = () => {
+      const route = resolveActiveRoute(window.location.hash);
+      window.__ELITE_ROUTER_QUERY = route.query;
+      window.dispatchEvent(new CustomEvent('elite-route-change', { detail: route }));
+      if (route.isNotFound) {
+        setNotFoundHash(window.location.hash || `#${route.path || ''}`);
+        setActiveTab('not-found');
+        return;
+      }
+      if (route.tab) {
+        const targetDept = route.dept || getDepartmentForTab(route.tab);
+        const deptForbidden = Boolean(targetDept && !isMasterOrMainAdmin && !isCompanyAllowed(targetDept));
+        if (deptForbidden) {
+          setActiveTab('no-access');
+          return;
+        }
+        if (route.tab === 'admin' && !isSuperOrAdmin) {
+          setActiveTab('no-access');
+          return;
+        }
+        if (route.tab !== activeTab) {
+          setActiveTab(route.tab);
+          if (targetDept && targetDept !== activeDepartment) {
+            setActiveDepartment(targetDept);
+          }
+        }
+      }
+    };
+    window.addEventListener('hashchange', handleHashChange);
+    return () => window.removeEventListener('hashchange', handleHashChange);
+  }, [activeTab, activeDepartment, isMasterOrMainAdmin, isSuperOrAdmin, currentUser]);
 
   const hasEliteOnlineAccess = isMasterOrMainAdmin || isCompanyAllowed('elite_online');
   const hasDigitalPrintAccess = isMasterOrMainAdmin || isCompanyAllowed('digital_print');
