@@ -518,12 +518,14 @@ export default function TaskManagerPanel({ currentUser, onNavigateTab, groupFilt
         loadedUsers = usersRes;
       }
 
-      // Filter out system non-human accounts & QA test users from assignees
+      // Filter out system non-human accounts, inactive/suspended staff (C-011), & QA test users from assignees
       const SYSTEM_EXCLUDED_ACCOUNTS = ['general', 'eliteac', 'system', 'bot', 'admin auto'];
       loadedUsers = loadedUsers.filter((u) => {
         const username = (u.username || '').toLowerCase().trim();
         const name = (u.name || '').toLowerCase().trim();
         const email = (u.email || '').toLowerCase().trim();
+        const status = String(u.status || 'Active').toLowerCase().trim();
+        if (status === 'inactive' || status === 'suspended') return false;
         if (SYSTEM_EXCLUDED_ACCOUNTS.includes(username) || SYSTEM_EXCLUDED_ACCOUNTS.includes(name)) return false;
         if (name.startsWith('test') || username.startsWith('test') || email.includes('test-load') || email.includes('qa-bot') || email.includes('testbot')) return false;
         if (name.includes('bot') || username.includes('bot')) return false;
@@ -725,10 +727,36 @@ export default function TaskManagerPanel({ currentUser, onNavigateTab, groupFilt
     }
   };
 
+  // Client-side upfront attachment validation (C-004, C-016, C-055)
+  const validateTaskAttachments = (files) => {
+    const MAX_TASK_FILE_SIZE = 10 * 1024 * 1024;
+    for (const file of files) {
+      const lowerName = String(file.name || '').toLowerCase();
+      const mime = String(file.type || '').toLowerCase();
+      if (lowerName.endsWith('.svg') || mime.includes('svg')) {
+        triggerEliteAlert('Security Block', `SVG files ("${file.name}") are blocked for security reasons. Please upload PNG, JPG, WEBP, or PDF.`, 'error');
+        return false;
+      }
+      if (file.size === 0) {
+        triggerEliteAlert('Empty File', `"${file.name}" is empty (0 bytes). Please select a valid file.`, 'error');
+        return false;
+      }
+      if (file.size > MAX_TASK_FILE_SIZE) {
+        triggerEliteAlert('File Too Large', `"${file.name}" (${(file.size / (1024 * 1024)).toFixed(1)} MB) exceeds the 10 MB maximum attachment limit.`, 'error');
+        return false;
+      }
+    }
+    return true;
+  };
+
   // Cloudflare R2 Attachment Handlers
   const handleUploadNewTaskAttachments = async (e) => {
     const files = Array.from(e.target.files || []);
     if (!files.length) return;
+    if (!validateTaskAttachments(files)) {
+      if (fileInputRef.current) fileInputRef.current.value = '';
+      return;
+    }
 
     setUploadingAttachment(true);
     try {
@@ -763,6 +791,10 @@ export default function TaskManagerPanel({ currentUser, onNavigateTab, groupFilt
     if (!selectedTask) return;
     const files = Array.from(e.target.files || []);
     if (!files.length) return;
+    if (!validateTaskAttachments(files)) {
+      if (drawerFileInputRef.current) drawerFileInputRef.current.value = '';
+      return;
+    }
 
     setDrawerUploadingAttachment(true);
     try {

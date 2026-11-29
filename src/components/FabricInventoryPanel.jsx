@@ -2957,7 +2957,7 @@ export default function FabricInventoryPanel({ department, onNavigateToBilling, 
               <span style={{ fontSize: '1.25rem', fontWeight: 800, color: '#ffffff', letterSpacing: '-0.02em' }}>
                 {department === 'stitching' ? 'Elite Stitching Fabric' : 'Fabric Management'}
               </span>
-              <EntityBrandBadge />
+              <EntityBrandBadge entityId={department === 'stitching' ? 'stitching' : 'digital_print'} />
             </div>
 
             <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>

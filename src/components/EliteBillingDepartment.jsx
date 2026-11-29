@@ -3541,9 +3541,14 @@ export default function EliteBillingDepartment({
   // New Item Modal State
   const [showItemModal, setShowItemModal] = useState(false);
   const [editingItemId, setEditingItemId] = useState(null);
-  const [itemForm, setItemForm] = useState({
-    itemName: '', hsnCode: '998821', unitPrice: '', unit: 'Meters', taxRate: 5, category: 'Printing Services'
-  });
+  const [itemForm, setItemForm] = useState(() => ({
+    itemName: '',
+    hsnCode: isCorporateEntity ? '' : department === 'stitching' ? '6204' : '998821',
+    unitPrice: '',
+    unit: isCorporateEntity ? 'Pcs' : 'Meters',
+    taxRate: 5,
+    category: isCorporateEntity ? 'Garments & Apparel' : department === 'stitching' ? 'Stitching Services' : 'Printing Services'
+  }));
 
   // Modal dismiss listener on Escape key
   useEffect(() => {
@@ -4965,7 +4970,14 @@ export default function EliteBillingDepartment({
       }
       setShowItemModal(false);
       setEditingItemId(null);
-      setItemForm({ itemName: '', hsnCode: '998821', unitPrice: '', unit: 'Meters', taxRate: 5, category: 'Printing Services' });
+      setItemForm({
+        itemName: '',
+        hsnCode: isCorporateEntity ? '' : department === 'stitching' ? '6204' : '998821',
+        unitPrice: '',
+        unit: isCorporateEntity ? 'Pcs' : 'Meters',
+        taxRate: 5,
+        category: isCorporateEntity ? 'Garments & Apparel' : department === 'stitching' ? 'Stitching Services' : 'Printing Services'
+      });
     } catch (err) {
       alert(err.message || 'Failed to save product');
     }
@@ -4974,11 +4986,11 @@ export default function EliteBillingDepartment({
     setEditingItemId(item._id);
     setItemForm({
       itemName: item.itemName || '',
-      hsnCode: item.hsnCode || '998821',
+      hsnCode: item.hsnCode || (isCorporateEntity ? '' : department === 'stitching' ? '6204' : '998821'),
       unitPrice: item.unitPrice != null ? item.unitPrice : '',
-      unit: item.unit || 'Meters',
+      unit: item.unit || (isCorporateEntity ? 'Pcs' : 'Meters'),
       taxRate: item.taxRate != null ? item.taxRate : 5,
-      category: item.category || 'Printing Services'
+      category: item.category || (isCorporateEntity ? 'Garments & Apparel' : department === 'stitching' ? 'Stitching Services' : 'Printing Services')
     });
     setShowItemModal(true);
   };
@@ -8673,11 +8685,11 @@ export default function EliteBillingDepartment({
                       onClick={() => {
                         setItemForm({
                           itemName: '',
-                          hsnCode: '998821',
+                          hsnCode: isCorporateEntity ? '' : department === 'stitching' ? '6204' : '998821',
                           unitPrice: '',
-                          unit: 'Meters',
+                          unit: isCorporateEntity ? 'Pcs' : 'Meters',
                           taxRate: purchaseForm.gstRate || 5,
-                          category: purchaseForm.purchaseType === 'asset' ? 'Capital Assets' : purchaseForm.purchaseType === 'expense' ? 'Operating Expenses' : 'Raw Materials'
+                          category: purchaseForm.purchaseType === 'asset' ? 'Capital Assets' : purchaseForm.purchaseType === 'expense' ? 'Operating Expenses' : (isCorporateEntity ? 'Garments & Apparel' : 'Raw Materials')
                         });
                         setShowItemModal(true);
                       }}

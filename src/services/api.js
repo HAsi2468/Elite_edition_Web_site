@@ -3121,6 +3121,15 @@ export const api = {
       });
     },
 
+  async getAdminAuditLogs(params = {}) {
+      const qs = new URLSearchParams();
+      Object.entries(params).forEach(([k, v]) => {
+        if (v !== undefined && v !== null && v !== '') qs.append(k, v);
+      });
+      const q = qs.toString() ? `?${qs.toString()}` : '';
+      return request(`/admin-control/audit-logs${q}`);
+    },
+
   async listBackupHistory() {
       return request('/backup/history');
     },

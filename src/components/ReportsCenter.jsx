@@ -409,7 +409,10 @@ export default function ReportsCenter({ department }) {
              department === 'elite-online' ? 'E-Commerce Analytics' :
              'Reports & Analytics Center'}
           </h1>
-          <EntityBrandBadge entityCode={department === 'elite-print' ? 'EDP' : 'EE'} size="sm" />
+          <EntityBrandBadge
+            entityId={department === 'elite-print' ? 'digital_print' : department === 'stitching' ? 'stitching' : 'elite_online'}
+            size="sm"
+          />
         </div>
         <div className="glass-header-actions">
           <QuickActionMenu

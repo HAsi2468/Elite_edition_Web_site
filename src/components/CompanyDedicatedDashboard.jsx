@@ -168,7 +168,7 @@ export default function CompanyDedicatedDashboard({ companyEntity = 'Elite Editi
           <span style={{ fontSize: '1.25rem', fontWeight: 800, color: '#ffffff', letterSpacing: '-0.02em' }}>
             {companyEntity} Executive Dashboard
           </span>
-          <EntityBrandBadge />
+          <EntityBrandBadge entityId={companyEntity} />
         </div>
 
         <div style={{ display: 'flex', gap: '0.75rem', alignItems: 'center' }}>

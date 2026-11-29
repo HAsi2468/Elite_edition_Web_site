@@ -195,9 +195,18 @@ export const ROUTE_ALIASES = {
   'task-manager': { tab: 'task_management', dept: null },
   'task_management': { tab: 'task_management', dept: null },
   'printing': { tab: 'jobcards_printing_log', dept: 'digital_print' },
+  'printing_log': { tab: 'jobcards_printing_log', dept: 'digital_print' },
+  'printing-log': { tab: 'jobcards_printing_log', dept: 'digital_print' },
+  'printlog': { tab: 'jobcards_printing_log', dept: 'digital_print' },
+  'print_log': { tab: 'jobcards_printing_log', dept: 'digital_print' },
   'jobcards_printing_log': { tab: 'jobcards_printing_log', dept: 'digital_print' },
   'fusing': { tab: 'jobcards_fusing_log', dept: 'digital_print' },
+  'fusing_log': { tab: 'jobcards_fusing_log', dept: 'digital_print' },
+  'fusing-log': { tab: 'jobcards_fusing_log', dept: 'digital_print' },
   'jobcards_fusing_log': { tab: 'jobcards_fusing_log', dept: 'digital_print' },
+  'costing': { tab: 'jobcards_costing', dept: 'digital_print' },
+  'jobcards_costing': { tab: 'jobcards_costing', dept: 'digital_print' },
+  'jobcards-costing': { tab: 'jobcards_costing', dept: 'digital_print' },
   'fabric': { tab: 'jobcards_fabric', dept: 'digital_print' },
   'challans': { tab: 'jobcards_challan', dept: 'digital_print' },
   'challan': { tab: 'jobcards_challan', dept: 'digital_print' },
@@ -241,9 +250,15 @@ export const ROUTE_ALIASES = {
   'dispatch': { tab: 'jobcards_dispatch', dept: 'digital_print' },
   'jobcards_dispatch': { tab: 'jobcards_dispatch', dept: 'digital_print' },
   'inventory': { tab: 'inventory', dept: 'elite_online' },
+  'store': { tab: 'inventory', dept: 'elite_online' },
   'sales': { tab: 'sales', dept: 'elite_online' },
   'catalog': { tab: 'catalog', dept: 'elite_online' },
   'returns': { tab: 'returns', dept: 'elite_online' },
+  'complaints': { tab: 'eo_complaints', dept: 'elite_online' },
+  'complaint': { tab: 'eo_complaints', dept: 'elite_online' },
+  'users': { tab: 'admin', dept: null },
+  'user-accounts': { tab: 'admin', dept: null },
+  'user_accounts': { tab: 'admin', dept: null },
   'stock-ledger': { tab: 'inventory', dept: 'elite_online' },
   'stock_ledger': { tab: 'inventory', dept: 'elite_online' },
   'ee_complaints': { tab: 'ee_complaints', dept: 'elite_edition' },
@@ -354,6 +369,20 @@ export function parseHashRoute(hashStr = '') {
 export function resolveActiveRoute(hashStr = '') {
   const { path, query, queryString } = parseHashRoute(hashStr);
   if (!path) return { tab: null, dept: null, query, queryString, path };
+
+  // Context-aware generic GST / Finance hash routing
+  if (path === 'gst' || path === 'gst-summary' || path === 'balance-sheet') {
+    const activeDept = query.dept || (typeof localStorage !== 'undefined' ? (localStorage.getItem('elite_active_dept') || localStorage.getItem('elite_active_department')) : '');
+    if (activeDept === 'digital_print') return { tab: 'jobcards_billing', dept: 'digital_print', query, queryString, path };
+    if (activeDept === 'stitching') return { tab: 'es_invoices', dept: 'stitching', query, queryString, path };
+    if (activeDept === 'elite_edition') return { tab: 'ee_invoices', dept: 'elite_edition', query, queryString, path };
+    if (activeDept === 'elite_fabtex') return { tab: 'ef_invoices', dept: 'elite_fabtex', query, queryString, path };
+    if (activeDept === 'sobise') return { tab: 'so_invoices', dept: 'sobise', query, queryString, path };
+    if (activeDept === 'ethno_wear') return { tab: 'ew_invoices', dept: 'ethno_wear', query, queryString, path };
+    if (activeDept === 'yamunaji') return { tab: 'yj_invoices', dept: 'yamunaji', query, queryString, path };
+    if (activeDept === 'exedp') return { tab: 'exedp_invoices', dept: 'exedp', query, queryString, path };
+    return { tab: 'eo_invoices', dept: 'elite_online', query, queryString, path };
+  }
 
   // Context-aware generic raw-materials hash routing
   if (path === 'raw-materials' || path === 'raw_materials') {
@@ -564,6 +593,7 @@ export default function App() {
   }, []);
 
   const [activeTab, setActiveTab] = useState(initialNav.tab);
+  const [notFoundHash, setNotFoundHash] = useState(() => (typeof window !== 'undefined' ? window.location.hash || '' : ''));
   const activeTabRef = useRef(initialNav.tab);
   useEffect(() => {
     activeTabRef.current = activeTab;
@@ -1201,12 +1231,14 @@ export default function App() {
   // Preserve activeTab and activeDepartment across hard refreshes and browser history
   useEffect(() => {
     if (activeTab) {
-      localStorage.setItem('elite_active_tab', activeTab);
-      const { queryString } = parseHashRoute(window.location.hash);
-      const targetHash = getCanonicalHashForTab(activeTab, queryString);
-      const currentRoute = resolveActiveRoute(window.location.hash);
-      if (currentRoute.tab !== activeTab) {
-        window.history.replaceState(null, '', targetHash);
+      if (activeTab !== 'not-found' && activeTab !== 'no-access') {
+        localStorage.setItem('elite_active_tab', activeTab);
+        const { queryString } = parseHashRoute(window.location.hash);
+        const targetHash = getCanonicalHashForTab(activeTab, queryString);
+        const currentRoute = resolveActiveRoute(window.location.hash);
+        if (currentRoute.tab !== activeTab) {
+          window.history.replaceState(null, '', targetHash);
+        }
       }
     }
   }, [activeTab]);
@@ -1223,16 +1255,33 @@ export default function App() {
       const route = resolveActiveRoute(window.location.hash);
       window.__ELITE_ROUTER_QUERY = route.query;
       window.dispatchEvent(new CustomEvent('elite-route-change', { detail: route }));
-      if (route.tab && route.tab !== activeTab) {
-        setActiveTab(route.tab);
-        if (route.dept && route.dept !== activeDepartment) {
-          setActiveDepartment(route.dept);
+      if (route.isNotFound) {
+        setNotFoundHash(window.location.hash || `#${route.path || ''}`);
+        setActiveTab('not-found');
+        return;
+      }
+      if (route.tab) {
+        const targetDept = route.dept || getDepartmentForTab(route.tab);
+        const deptForbidden = Boolean(targetDept && !isMasterOrMainAdmin && !isCompanyAllowed(targetDept));
+        if (deptForbidden) {
+          setActiveTab('no-access');
+          return;
+        }
+        if (route.tab === 'admin' && !isSuperOrAdmin) {
+          setActiveTab('no-access');
+          return;
+        }
+        if (route.tab !== activeTab) {
+          setActiveTab(route.tab);
+          if (targetDept && targetDept !== activeDepartment) {
+            setActiveDepartment(targetDept);
+          }
         }
       }
     };
     window.addEventListener('hashchange', handleHashChange);
     return () => window.removeEventListener('hashchange', handleHashChange);
-  }, [activeTab, activeDepartment]);
+  }, [activeTab, activeDepartment, isMasterOrMainAdmin, isSuperOrAdmin, currentUser]);
 
   useEffect(() => {
     const handleResize = () => setIsMobile(window.innerWidth <= 850);
@@ -1441,39 +1490,39 @@ export default function App() {
 
   const getFirstJobCardsTab = () => {
     if (!currentUser || isSuperOrAdmin) return 'jobcards';
-    const subTabs = ['jobcards', 'jobcards_sample', 'jobcards_printing_log', 'jobcards_fabric', 'jobcards_billing', 'jobcards_engine', 'jobcards_list', 'jobcards_tracking', 'jobcards_catalogue', 'jobcards_master', 'jobcards_settings', 'jobcards_raw_materials'];
+    const subTabs = ['jobcards', 'jobcards_sample', 'jobcards_printing_log', 'jobcards_fusing_log', 'jobcards_fabric', 'jobcards_billing', 'jobcards_costing', 'jobcards_engine', 'jobcards_list', 'jobcards_tracking', 'jobcards_catalogue', 'jobcards_master', 'designer_screen', 'jobcards_settings', 'jobcards_raw_materials', 'jobcards_complain', 'jobcards_qa'];
     const allowed = subTabs.filter(t => currentUser.permissions?.includes(t));
-    return allowed[0] || 'jobcards';
+    return allowed[0] || 'no-access';
   };
 
   const getFirstOnlineTab = () => {
     if (!currentUser || isSuperOrAdmin) return 'dashboard';
     const allowed = ELITE_ONLINE_PERMISSIONS.filter(t => currentUser.permissions?.includes(t));
-    return allowed[0] || 'dashboard';
+    return allowed[0] || 'no-access';
   };
 
   const getFirstEETab = () => {
     if (!currentUser || isSuperOrAdmin) return 'ee_dashboard';
     const allowed = ELITE_EDITION_PERMISSIONS.filter(t => currentUser.permissions?.includes(t));
-    return allowed[0] || 'ee_dashboard';
+    return allowed[0] || 'no-access';
   };
 
   const getFirstEFTab = () => {
     if (!currentUser || isSuperOrAdmin) return 'ef_dashboard';
     const allowed = ELITE_FABTEX_PERMISSIONS.filter(t => currentUser.permissions?.includes(t));
-    return allowed[0] || 'ef_dashboard';
+    return allowed[0] || 'no-access';
   };
 
   const getFirstSOTab = () => {
     if (!currentUser || isSuperOrAdmin) return 'so_dashboard';
     const allowed = SOBISE_PERMISSIONS.filter(t => currentUser.permissions?.includes(t));
-    return allowed[0] || 'so_dashboard';
+    return allowed[0] || 'no-access';
   };
 
   const getFirstEWTab = () => {
     if (!currentUser || isSuperOrAdmin) return 'ew_invoices';
     const allowed = ETHNO_WEAR_PERMISSIONS.filter(t => currentUser.permissions?.includes(t));
-    return allowed.includes('ew_invoices') ? 'ew_invoices' : (allowed[0] || 'ew_invoices');
+    return allowed.includes('ew_invoices') ? 'ew_invoices' : (allowed[0] || 'no-access');
   };
 
   const getFirstYJTab = () => {
@@ -1481,17 +1530,42 @@ export default function App() {
     const allowed = YAMUNAJI_PERMISSIONS.filter(t => currentUser.permissions?.includes(t));
     if (allowed.includes('yj_dashboard')) return 'yj_dashboard';
     if (allowed.includes('yj_invoices')) return 'yj_invoices';
-    return allowed[0] || 'yj_dashboard';
+    return allowed[0] || 'no-access';
   };
 
   const getFirstStitchingTab = () => {
-    if (!currentUser || isSuperOrAdmin) return 'jobcards_list';
+    if (!currentUser || isSuperOrAdmin) return 'es_dashboard';
     const perms = currentUser.permissions || [];
+    if (perms.includes('es_dashboard')) return 'es_dashboard';
     if (perms.includes('stitching_jobcards') || perms.includes('jobcards_list')) return 'jobcards_list';
     if (perms.includes('stitching_design') || perms.includes('jobcards_catalogue')) return 'jobcards_catalogue';
+    if (perms.includes('es_invoices') || perms.includes('stitching_invoices')) return 'es_invoices';
+    if (perms.includes('es_raw_materials')) return 'es_raw_materials';
     if (perms.includes('stitching_fabric') || perms.includes('jobcards_stitching_challan') || perms.includes('jobcards_fabric')) return 'jobcards_stitching_challan';
-    if (perms.includes('stitching_settings') || perms.includes('jobcards_stitching_settings')) return 'jobcards_stitching_settings';
-    return 'jobcards_list';
+    if (perms.includes('es_complaints')) return 'es_complaints';
+    if (perms.includes('stitching_settings') || perms.includes('jobcards_stitching_settings') || perms.includes('es_settings')) return 'es_settings';
+    return 'no-access';
+  };
+
+  const goToDepartmentDashboard = () => {
+    let target = 'dashboard';
+    if (activeDepartment === 'digital_print' && hasDigitalPrintAccess) target = getFirstJobCardsTab();
+    else if (activeDepartment === 'stitching' && hasStitchingAccess) target = getFirstStitchingTab();
+    else if (activeDepartment === 'elite_edition' && hasEliteEditionAccess) target = getFirstEETab();
+    else if (activeDepartment === 'elite_fabtex' && hasEliteFabtexAccess) target = getFirstEFTab();
+    else if (activeDepartment === 'sobise' && hasSobiseAccess) target = getFirstSOTab();
+    else if (activeDepartment === 'ethno_wear' && hasEthnoWearAccess) target = getFirstEWTab();
+    else if (activeDepartment === 'yamunaji' && hasYamunajiAccess) target = getFirstYJTab();
+    else if (activeDepartment === 'exedp' && hasExedpAccess) target = 'exedp_invoices';
+    else if (activeDepartment === 'elite_online' && hasEliteOnlineAccess) target = getFirstOnlineTab();
+    else if (hasCommunicationAccess) target = 'communication';
+    else if (hasTaskAccess) target = 'task_management';
+    else target = 'no-access';
+
+    setActiveTab(target);
+    if (typeof window !== 'undefined' && target !== 'no-access') {
+      window.location.hash = getCanonicalHashForTab(target);
+    }
   };
 
   // Sync activeDepartment when activeTab changes
@@ -1745,17 +1819,17 @@ export default function App() {
     }
   }, [isAuthenticated, currentUser]);
 
-  // Tab permission validation — ONLY reset activeTab if the tab is truly forbidden
+  // Tab permission validation — STRICT enforcement of company + screen permissions (fixes C-001, C-006, C-010)
   useEffect(() => {
     if (!isAuthenticated || !currentUser) return;
     if (api.isClientUser() || currentUser.isClient || currentUser.role === 'Client') return;
+    if (activeTab === 'not-found' || activeTab === 'no-access') return;
 
     const ALL_SYSTEM_TABS = [
       'dashboard', 'workspace', 'communication', 'task_management', 'tasks', 'task', 'task-manager', 'elite_online', 'inventory', 'catalog', 'returns', 'sales', 'reports', 'unicommerce', 'myntra', 'admin',
       'ee_dashboard', 'ee_rfd', 'ee_invoices', 'ee_settings', 'ee_complaints', 'ee_expenses', 'ee_raw_materials',
       'ef_dashboard', 'ef_rfd', 'ef_invoices', 'ef_settings', 'ef_complaints', 'ef_expenses', 'ef_raw_materials',
       'so_dashboard', 'so_rfd', 'so_invoices', 'so_settings', 'so_complaints', 'so_expenses', 'so_raw_materials',
-      'ew_dashboard', 'ew_rfd', 'ew_invoices', 'ew_settings', 'ew_complaints', 'ew_expenses', 'ew_raw_materials',
       'ew_dashboard', 'ew_design', 'ew_rfd', 'ew_invoices', 'ew_settings', 'ew_complaints', 'ew_expenses', 'ew_raw_materials',
       'yj_dashboard', 'yj_rfd', 'yj_invoices', 'yj_settings', 'yj_complaints', 'yj_expenses', 'yj_raw_materials',
       'es_dashboard', 'es_invoices', 'es_finance', 'stitching_invoices', 'stitching_finance', 'es_settings', 'es_complaints', 'es_expenses', 'es_raw_materials', 'eo_scan_pack', 'eo_complaints', 'eo_expenses', 'eo_settings', 'eo_raw_materials', 'raw_materials',
@@ -1773,104 +1847,66 @@ export default function App() {
       return;
     }
 
-    if (isSuperOrAdmin) {
-      // Admins and Super Admins have access to all system tabs
+    // Master / Main Admin: full access across all companies & tabs
+    if (isMasterOrMainAdmin) {
       if (!ALL_SYSTEM_TABS.includes(activeTab) && !activeTab.startsWith('yj_') && !activeTab.startsWith('ew_') && !activeTab.startsWith('so_') && !activeTab.startsWith('ef_') && !activeTab.startsWith('ee_') && !activeTab.startsWith('es_') && !activeTab.startsWith('eo_') && !activeTab.startsWith('jobcards')) {
-        setActiveTab('dashboard');
+        setActiveTab('not-found');
       }
       return;
     }
 
-    // If user is accessing communication or task management and has workspace access, allow
-    if (['communication', 'workspace'].includes(activeTab) && hasCommunicationAccess) return;
-    if (activeTab === 'task_management' && hasTaskAccess) return;
-    if (activeTab === 'job_challan') return;
-
-    // Check company-level workspace tab access
-    if (activeDepartment === 'digital_print' && hasDigitalPrintAccess) {
-      if (EDP_PERMISSIONS.includes(activeTab) || activeTab.startsWith('jobcards')) return;
-    }
-    if (activeDepartment === 'stitching' && hasStitchingAccess) {
-      if (STITCHING_PERMISSIONS.includes(activeTab) || activeTab.startsWith('es_') || activeTab.startsWith('stitching_')) return;
-    }
-    if (activeDepartment === 'elite_online' && hasEliteOnlineAccess) {
-      if (ELITE_ONLINE_PERMISSIONS.includes(activeTab) || activeTab.startsWith('eo_')) return;
-    }
-    if (activeDepartment === 'elite_edition' && hasEliteEditionAccess) {
-      if (ELITE_EDITION_PERMISSIONS.includes(activeTab) || activeTab.startsWith('ee_')) return;
-    }
-    if (activeDepartment === 'elite_fabtex' && hasEliteFabtexAccess) {
-      if (ELITE_FABTEX_PERMISSIONS.includes(activeTab) || activeTab.startsWith('ef_')) return;
-    }
-    if (activeDepartment === 'sobise' && hasSobiseAccess) {
-      if (SOBISE_PERMISSIONS.includes(activeTab) || activeTab.startsWith('so_')) return;
-    }
-    if (activeDepartment === 'ethno_wear' && hasEthnoWearAccess) {
-      if (ETHNO_WEAR_PERMISSIONS.includes(activeTab) || activeTab.startsWith('ew_')) return;
-    }
-    if (activeDepartment === 'yamunaji' && hasYamunajiAccess) {
-      if (YAMUNAJI_PERMISSIONS.includes(activeTab) || activeTab.startsWith('yj_')) return;
-    }
-    if (activeDepartment === 'exedp' && hasExedpAccess) {
-      if (activeTab === 'exedp_invoices' || activeTab === 'exedp_expenses') return;
+    // Company Admin (non-Main-Admin): full access strictly within their assigned allowedCompanies
+    const routeDept = getDepartmentForTab(activeTab);
+    if (isSuperOrAdmin) {
+      if (['communication', 'workspace', 'task_management', 'admin'].includes(activeTab)) return;
+      if (activeTab === 'job_challan' || activeTab === 'raw_materials') {
+        if (activeDepartment && isCompanyAllowed(activeDepartment)) return;
+        setActiveTab('no-access');
+        return;
+      }
+      if (routeDept && isCompanyAllowed(routeDept)) return;
+      setActiveTab('no-access');
+      return;
     }
 
-    const userPerms = currentUser.permissions || [];
+    // Standard Users: strict check of BOTH allowedCompanies AND explicit screen permissions
+    if (['communication', 'workspace'].includes(activeTab)) {
+      if (!hasCommunicationAccess) setActiveTab('no-access');
+      return;
+    }
+    if (activeTab === 'task_management') {
+      if (!hasTaskAccess) setActiveTab('no-access');
+      return;
+    }
+
+    const effectiveDept = routeDept || activeDepartment;
+    if (effectiveDept && !isCompanyAllowed(effectiveDept)) {
+      setActiveTab('no-access');
+      return;
+    }
+
+    const userPerms = Array.isArray(currentUser.permissions) ? currentUser.permissions : [];
     const isAllowed = userPerms.some(p => {
       if (p === activeTab) return true;
-      if (['communication', 'workspace'].includes(activeTab) && (p === 'workspace' || p === 'interdept-communication' || p === 'communication')) return true;
-      if (activeTab === 'task_management' && (p === 'task_management' || p === 'task-manager' || p === 'tasks')) return true;
-      if (activeTab.startsWith('ee_') && hasEliteEditionAccess) return p === activeTab || p === 'ee_dashboard';
-      if (activeTab.startsWith('ef_') && hasEliteFabtexAccess) return p === activeTab || p === 'ef_dashboard';
-      if (activeTab.startsWith('so_') && hasSobiseAccess) return p === activeTab || p === 'so_dashboard';
-      if (activeTab.startsWith('ew_') && hasEthnoWearAccess) return true;
-      if (activeTab.startsWith('yj_') && hasYamunajiAccess) return true;
-      if ((activeTab === 'exedp_invoices' || activeTab === 'exedp_expenses') && hasExedpAccess) return true;
-      if (activeTab.startsWith('es_') && hasStitchingAccess) return true;
-      if (activeTab.startsWith('eo_') && hasEliteOnlineAccess) return true;
       if (activeTab === 'catalog' && p === 'inventory') return true;
       if (activeTab === 'jobcards_list' && (p === 'stitching_jobcards' || p === 'jobcards_list' || p === 'jobcards')) return true;
       if (activeTab === 'jobcards_catalogue' && (p === 'stitching_design' || p === 'jobcards_catalogue' || p === 'jobcards')) return true;
       if ((activeTab === 'jobcards_stitching_challan' || activeTab === 'jobcards_fabric') && (p === 'stitching_fabric' || p === 'jobcards_stitching_challan' || p === 'jobcards_fabric')) return true;
-      if (activeTab === 'jobcards_stitching_settings' && (p === 'stitching_settings' || p === 'jobcards_stitching_settings')) return true;
-      if ((activeTab === 'jobcards_business_connection' || activeTab === 'business_connection') && (p === 'jobcards_business_connection' || p === 'business_connection' || p === 'jobcards_master_ai' || p === 'jobcards')) return true;
-      if ((activeTab === 'jobcards_crm' || activeTab === 'crm_leads' || activeTab === 'crm_profiles') && (p === 'jobcards_crm' || p === 'crm_department' || p === 'crm' || p === 'crm_leads' || p === 'crm_profiles' || p === 'jobcards')) return true;
-      if (activeTab.startsWith('jobcards_') && (p === 'jobcards' || p === activeTab)) return true;
-      if (activeTab === 'jobcards' && p.startsWith('jobcards')) return true;
-      if (activeTab.startsWith('stitching_') && (p.startsWith('stitching_') || p === 'jobcards')) return true;
+      if ((activeTab === 'jobcards_stitching_settings' || activeTab === 'es_settings') && (p === 'stitching_settings' || p === 'jobcards_stitching_settings' || p === 'es_settings')) return true;
+      if ((activeTab === 'es_invoices' || activeTab === 'stitching_invoices' || activeTab === 'es_finance') && (p === 'es_invoices' || p === 'stitching_invoices' || p === 'es_finance')) return true;
+      if ((activeTab === 'jobcards_business_connection' || activeTab === 'business_connection') && (p === 'jobcards_business_connection' || p === 'business_connection' || p === 'jobcards_master_ai')) return true;
+      if ((activeTab === 'jobcards_crm' || activeTab === 'crm_leads' || activeTab === 'crm_profiles') && (p === 'jobcards_crm' || p === 'crm_department' || p === 'crm' || p === 'crm_leads' || p === 'crm_profiles')) return true;
+      if (activeTab === 'job_challan' && (p === 'job_challan' || p === 'jobcards_challan' || p === 'jobcards_billing' || p === 'es_invoices' || p === 'ee_invoices' || p === 'ef_invoices' || p === 'so_invoices' || p === 'ew_invoices' || p === 'yj_invoices')) return true;
+      if (activeTab === 'raw_materials' && (p === 'raw_materials' || p.endsWith('_raw_materials'))) return true;
+      if (activeTab === 'jobcards_complain' && (p === 'jobcards_complain' || p === 'jobcards_complaints' || p === 'complaint_dashboard' || p === 'complaint_create')) return true;
+      if (activeTab === 'designer_screen' && (p === 'designer_screen' || p === 'designer_module' || p === 'jobcards_sample')) return true;
       return false;
     });
 
     if (!isAllowed) {
-      if (activeDepartment === 'elite_online' && hasEliteOnlineAccess) {
-        setActiveTab(getFirstOnlineTab());
-      } else if (activeDepartment === 'digital_print' && hasDigitalPrintAccess) {
-        setActiveTab(getFirstJobCardsTab());
-      } else if (activeDepartment === 'stitching' && hasStitchingAccess) {
-        setActiveTab(getFirstStitchingTab());
-      } else if (activeDepartment === 'elite_edition' && hasEliteEditionAccess) {
-        setActiveTab(getFirstEETab());
-      } else if (activeDepartment === 'elite_fabtex' && hasEliteFabtexAccess) {
-        setActiveTab(getFirstEFTab());
-      } else if (activeDepartment === 'sobise' && hasSobiseAccess) {
-        setActiveTab(getFirstSOTab());
-      } else if (activeDepartment === 'ethno_wear' && hasEthnoWearAccess) {
-        setActiveTab(getFirstEWTab());
-      } else if (activeDepartment === 'yamunaji' && hasYamunajiAccess) {
-        setActiveTab(getFirstYJTab());
-      } else if (activeDepartment === 'exedp' && hasExedpAccess) {
-        setActiveTab('exedp_invoices');
-      } else if (hasCommunicationAccess) {
-        setActiveTab('communication');
-      } else if (hasTaskAccess) {
-        setActiveTab('task_management');
-      } else if (userPerms.length > 0) {
-        setActiveTab(userPerms[0]);
-      } else {
-        setActiveTab('no-access');
-      }
+      setActiveTab('no-access');
     }
-  }, [currentUser?.role, JSON.stringify(currentUser?.permissions || []), isAuthenticated, activeDepartment, hasCommunicationAccess, hasTaskAccess, hasEliteOnlineAccess, hasEliteEditionAccess, hasEliteFabtexAccess, hasSobiseAccess, hasEthnoWearAccess, hasYamunajiAccess, hasExedpAccess, hasDigitalPrintAccess, hasStitchingAccess, isSuperOrAdmin]);
+  }, [activeTab, currentUser?.role, JSON.stringify(currentUser?.permissions || []), JSON.stringify(currentUser?.allowedCompanies || []), isAuthenticated, activeDepartment, hasCommunicationAccess, hasTaskAccess, hasEliteOnlineAccess, hasEliteEditionAccess, hasEliteFabtexAccess, hasSobiseAccess, hasEthnoWearAccess, hasYamunajiAccess, hasExedpAccess, hasDigitalPrintAccess, hasStitchingAccess, isSuperOrAdmin, isMasterOrMainAdmin]);
 
 
 
@@ -4416,25 +4452,31 @@ export default function App() {
                 if (activeDepartment === 'stitching') {
                   return (
                     <>
-                      {renderNavItem('es_dashboard', 'Dashboard', LayoutDashboard, null, 'Dashboard')}
-                      {(!currentUser || currentUser.role === 'admin' || currentUser.permissions?.includes('jobcards_list') || currentUser.permissions?.includes('stitching_jobcards')) &&
+                      {(!currentUser || isSuperOrAdmin || currentUser.permissions?.includes('es_dashboard')) &&
+                        renderNavItem('es_dashboard', 'Dashboard', LayoutDashboard, null, 'Dashboard')
+                      }
+                      {(!currentUser || isSuperOrAdmin || currentUser.permissions?.includes('jobcards_list') || currentUser.permissions?.includes('stitching_jobcards')) &&
                         renderNavItem('jobcards_list', 'Jobcard', FileText, null, 'Jobcard')
                       }
-                      {(!currentUser || currentUser.role === 'admin' || currentUser.permissions?.includes('jobcards_catalogue') || currentUser.permissions?.includes('stitching_design')) &&
+                      {(!currentUser || isSuperOrAdmin || currentUser.permissions?.includes('jobcards_catalogue') || currentUser.permissions?.includes('stitching_design')) &&
                         renderNavItem('jobcards_catalogue', 'Design room', BookOpen, null, 'Design')
                       }
-                      {(!currentUser || currentUser.role === 'admin' || currentUser.permissions?.includes('es_raw_materials') || currentUser.permissions?.includes('jobcards_fabric') || currentUser.permissions?.includes('stitching_fabric')) &&
+                      {(!currentUser || isSuperOrAdmin || currentUser.permissions?.includes('es_raw_materials') || currentUser.permissions?.includes('jobcards_fabric') || currentUser.permissions?.includes('stitching_fabric')) &&
                         renderNavItem('es_raw_materials', 'Raw Materials', Layers, null, 'Raw Materials')
                       }
-                      {renderNavItem('job_challan', 'Job Challan', FileText, null, 'Job Challan')}
-                      {(!currentUser || currentUser.role === 'admin' || currentUser.permissions?.includes('jobcards_fabric') || currentUser.permissions?.includes('jobcards_stitching_challan') || currentUser.permissions?.includes('stitching_fabric')) &&
+                      {(!currentUser || isSuperOrAdmin || currentUser.permissions?.includes('job_challan') || currentUser.permissions?.includes('es_invoices') || currentUser.permissions?.includes('stitching_invoices')) &&
+                        renderNavItem('job_challan', 'Job Challan', FileText, null, 'Job Challan')
+                      }
+                      {(!currentUser || isSuperOrAdmin || currentUser.permissions?.includes('jobcards_fabric') || currentUser.permissions?.includes('jobcards_stitching_challan') || currentUser.permissions?.includes('stitching_fabric')) &&
                         renderNavItem('jobcards_stitching_challan', 'Challan', Database, null, 'Challan')
                       }
-                      {renderNavItem('es_complaints', 'Complaints', AlertTriangle, null, 'Complaints')}
-                      {(!currentUser || currentUser.role === 'admin' || currentUser.permissions?.includes('es_invoices') || currentUser.permissions?.includes('stitching_invoices')) &&
+                      {(!currentUser || isSuperOrAdmin || currentUser.permissions?.includes('es_complaints')) &&
+                        renderNavItem('es_complaints', 'Complaints', AlertTriangle, null, 'Complaints')
+                      }
+                      {(!currentUser || isSuperOrAdmin || currentUser.permissions?.includes('es_invoices') || currentUser.permissions?.includes('stitching_invoices')) &&
                         renderNavItem('es_invoices', 'Finance', Receipt, null, 'Finance')
                       }
-                      {(!currentUser || currentUser.role === 'admin' || currentUser.permissions?.includes('jobcards_stitching_settings') || currentUser.permissions?.includes('stitching_settings') || currentUser.permissions?.includes('es_settings')) &&
+                      {(!currentUser || isSuperOrAdmin || currentUser.permissions?.includes('jobcards_stitching_settings') || currentUser.permissions?.includes('stitching_settings') || currentUser.permissions?.includes('es_settings')) &&
                         renderNavItem('es_settings', 'Settings', Settings, null, 'Settings')
                       }
                     </>
@@ -4512,7 +4554,9 @@ export default function App() {
                     {(!currentUser || isSuperOrAdmin || currentUser.role === 'admin' || currentUser.permissions?.includes('eo_scan_pack')) &&
                       renderNavItem('eo_scan_pack', 'Scan & Pack', PackageCheck, null, 'Scan & Pack')
                     }
-                    {renderNavItem('eo_complaints', 'Complaints', AlertTriangle, null, 'Complaints')}
+                    {(!currentUser || isSuperOrAdmin || currentUser.role === 'admin' || currentUser.permissions?.includes('eo_complaints') || currentUser.permissions?.includes('complaint_dashboard')) &&
+                      renderNavItem('eo_complaints', 'Complaints', AlertTriangle, null, 'Complaints')
+                    }
                     {(!currentUser || isSuperOrAdmin || currentUser.role === 'admin' || currentUser.permissions?.includes('reports')) &&
                       renderNavItem('reports', 'Reports Center', BarChart3, null, 'Reports')
                     }
@@ -4845,7 +4889,7 @@ export default function App() {
                       </p>
                       <button
                         type="button"
-                        onClick={() => { setActiveTab('dashboard'); if (typeof window !== 'undefined') window.location.hash = '#dashboard'; }}
+                        onClick={goToDepartmentDashboard}
                         style={{ marginTop: '1.25rem', padding: '8px 20px', background: 'var(--primary)', color: '#ffffff', border: 'none', borderRadius: '8px', cursor: 'pointer', fontWeight: 700 }}
                       >
                         Go to Dashboard
@@ -4856,11 +4900,11 @@ export default function App() {
                       <HelpCircle size={48} color="var(--primary)" />
                       <h3 style={{ marginTop: '1rem', color: 'var(--text-primary)' }}>404 - Page Not Found</h3>
                       <p style={{ color: 'var(--text-muted)', fontSize: '0.9rem', marginTop: '0.5rem', textAlign: 'center' }}>
-                        The requested URL route <code>{typeof window !== 'undefined' ? window.location.hash : ''}</code> does not exist in this ERP.
+                        The requested URL route <code>{notFoundHash || (typeof window !== 'undefined' ? window.location.hash : '')}</code> does not exist in this ERP.
                       </p>
                       <button
                         type="button"
-                        onClick={() => { setActiveTab('dashboard'); if (typeof window !== 'undefined') window.location.hash = '#dashboard'; }}
+                        onClick={goToDepartmentDashboard}
                         style={{ marginTop: '1.25rem', padding: '8px 20px', background: 'var(--primary)', color: '#ffffff', border: 'none', borderRadius: '8px', cursor: 'pointer', fontWeight: 700 }}
                       >
                         Go to Dashboard

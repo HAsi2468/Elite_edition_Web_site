@@ -301,7 +301,7 @@ export default function SalesGrid() {
         <div className="glass-title-capsule">
           <span className="glass-title-icon">🛍️</span>
           <h1>Sales Orders Register</h1>
-          <EntityBrandBadge entityCode="EE" size="sm" />
+          <EntityBrandBadge entityId="elite_online" size="sm" />
         </div>
         <div className="glass-header-actions">
           <QuickActionMenu
