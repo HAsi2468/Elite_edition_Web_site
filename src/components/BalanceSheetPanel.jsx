@@ -21,6 +21,7 @@ import {
   Search,
   Save,
   ExternalLink,
+  Info,
 } from 'lucide-react';
 import * as XLSX from 'xlsx';
 import { api } from '../services/api';
@@ -686,6 +687,7 @@ export default function BalanceSheetPanel({ companyEntity = 'Elite Digital Print
               label="Total Assets"
               value={formatINR(assets?.grandTotal)}
               sub={`Fixed: ${formatINR(assets?.fixedAssets?.total)} • Current: ${formatINR(assets?.currentAssets?.total)}`}
+              info="Source: Auto-sum of Fixed Assets (asset-type Purchases + manual Fixed Assets net of depreciation) + Investments + Current Assets (Closing Stock + Sundry Debtors + Cash & Bank + Input GST/TDS Receivable + Other Current Assets)."
               color={accentColor}
             />
             <KpiCard
@@ -693,6 +695,7 @@ export default function BalanceSheetPanel({ companyEntity = 'Elite Digital Print
               label="Liabilities & Capital"
               value={formatINR(liab?.grandTotal)}
               sub={`Capital: ${formatINR(liab?.capitalAccount?.total)} • Loans: ${formatINR(liab?.loans?.total)}`}
+              info="Source: Capital Account (Opening Capital + Retained Earnings + FY Net Profit - Drawings) + Secured/Unsecured Loans + Current Liabilities (Sundry Creditors from unpaid Purchase Bills + Net GST Payable + TDS Payable + Other Liabilities)."
               color="#8b5cf6"
             />
             <KpiCard
@@ -700,6 +703,7 @@ export default function BalanceSheetPanel({ companyEntity = 'Elite Digital Print
               label={`Net ${(pnl?.netProfit || 0) >= 0 ? 'Profit' : 'Loss'} (FY ${fy})`}
               value={formatINR(pnl?.netProfit)}
               sub={`Sales: ${formatINR(pnl?.salesRevenue)} (${pnl?.invoiceCount || 0} bills)`}
+              info={`Formula: Gross Profit + Other Income (Expense IN entries) - Operating Expenses (Indirect Expenses + Expense Purchases + Depreciation) for FY ${fy} up to ${formatDateDisplay(data.period?.asOnDate)}.`}
               color={(pnl?.netProfit || 0) >= 0 ? '#10b981' : '#ef4444'}
             />
             <KpiCard
@@ -707,6 +711,9 @@ export default function BalanceSheetPanel({ companyEntity = 'Elite Digital Print
               label="Cash & Bank Balance"
               value={formatINR(assets?.currentAssets?.cashAndBank)}
               sub={assets?.currentAssets?.useManualCashBank ? 'Manual Closing Override' : 'Auto-computed from receipts & payments'}
+              info={assets?.currentAssets?.useManualCashBank
+                ? 'Source: Manual Closing Cash & Bank entered in Opening & Manual Entries.'
+                : 'Formula: Opening Cash & Bank + FY Invoice Receipts (paidAmount) + Expense Cash-In (IN) - FY Vendor Payments - Indirect Expenses (OUT).'}
               color="#0ea5e9"
             />
             <KpiCard
@@ -714,6 +721,7 @@ export default function BalanceSheetPanel({ companyEntity = 'Elite Digital Print
               label="Debtors vs Creditors"
               value={formatINR((assets?.currentAssets?.sundryDebtors || 0) - (liab?.currentLiabilities?.sundryCreditors || 0))}
               sub={`Rec: ${formatINR(assets?.currentAssets?.sundryDebtors)} | Pay: ${formatINR(liab?.currentLiabilities?.sundryCreditors)}`}
+              info="Source: Cumulative unpaid Customer Tax Invoices (Sundry Debtors) minus unpaid Vendor Purchase Bills (Sundry Creditors) up to the As-On date."
               color="#f59e0b"
             />
           </div>
@@ -772,22 +780,35 @@ export default function BalanceSheetPanel({ companyEntity = 'Elite Digital Print
                   gap: '0.7rem',
                 }}
               >
-                <MiniStat label="Sales Revenue (Taxable)" value={formatINR(pnl?.salesRevenue)} accent="#10b981" />
+                <MiniStat
+                  label="Sales Revenue (Taxable)"
+                  value={formatINR(pnl?.salesRevenue)}
+                  info={`Source: Sum of taxable subtotal from ${pnl?.invoiceCount || 0} active Tax Invoices (excluding Cancelled/Draft) in FY ${fy}.`}
+                  accent="#10b981"
+                />
                 <MiniStat
                   label="Purchases + Freight"
                   value={formatINR((pnl?.inventoryPurchases || 0) + (pnl?.freightExpense || 0))}
                   sub={`Stock Δ: ${formatINR((pnl?.closingStock || 0) - (pnl?.openingStock || 0))}`}
+                  info="Source: Inventory-type Purchase Bills (taxable amount) + Freight Bills recorded in FY. Stock Δ = Closing Stock minus Opening Stock from Manual Entries."
                 />
                 <MiniStat
                   label="Gross Profit"
                   value={formatINR(pnl?.grossProfit)}
+                  info="Formula: Sales Revenue (Taxable) + Closing Stock - Opening Stock - (Inventory Purchases + Freight)."
                   accent={(pnl?.grossProfit || 0) >= 0 ? '#10b981' : '#ef4444'}
                 />
-                <MiniStat label="Other Income" value={formatINR(pnl?.otherIncome)} accent="#0ea5e9" />
+                <MiniStat
+                  label="Other Income"
+                  value={formatINR(pnl?.otherIncome)}
+                  info="Source: Total cash/bank receipts logged as IN-type entries in the Expense & Cashbook module during this FY."
+                  accent="#0ea5e9"
+                />
                 <MiniStat
                   label="Operating Expenses"
                   value={formatINR(pnl?.totalOperatingExpenses)}
                   sub={`Indirect: ${formatINR(pnl?.indirectExpenses)} • Dep: ${formatINR(pnl?.depreciation)}`}
+                  info="Source: Expense OUT vouchers (Indirect Expenses) + Expense-type Purchase Bills + Fixed Asset Depreciation from Manual Entries."
                   accent="#f59e0b"
                 />
                 <MiniStat
@@ -798,6 +819,7 @@ export default function BalanceSheetPanel({ companyEntity = 'Elite Digital Print
                       : `ITC ${formatINR(data.gstSummary?.netReceivable)}`
                   }
                   sub={`Out: ${formatINR(data.gstSummary?.outputGst)} | In: ${formatINR(data.gstSummary?.inputGst)}`}
+                  info="Source: Output GST collected on FY Tax Invoices minus Input GST (ITC) from FY Purchase Bills."
                   accent={(data.gstSummary?.netPayable || 0) > 0 ? '#ef4444' : '#10b981'}
                 />
               </div>
@@ -1672,7 +1694,63 @@ export default function BalanceSheetPanel({ companyEntity = 'Elite Digital Print
 
 /* ── SUB-COMPONENTS ── */
 
-function KpiCard({ icon, label, value, sub, color }) {
+function CardInfoButton({ info, label }) {
+  const [open, setOpen] = useState(false);
+  if (!info) return null;
+  return (
+    <span style={{ position: 'relative', display: 'inline-flex', alignItems: 'center' }} onClick={(e) => e.stopPropagation()}>
+      <button
+        type="button"
+        onClick={() => setOpen((v) => !v)}
+        title={info}
+        aria-label={`Data source info for ${label}`}
+        style={{
+          background: open ? 'rgba(56, 189, 248, 0.2)' : 'transparent',
+          border: '1px solid var(--border-color)',
+          borderRadius: '999px',
+          width: '17px',
+          height: '17px',
+          padding: 0,
+          display: 'inline-flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          color: open ? '#38bdf8' : 'var(--text-muted)',
+          cursor: 'pointer',
+          flexShrink: 0,
+        }}
+      >
+        <Info size={11} />
+      </button>
+      {open && (
+        <div
+          onClick={() => setOpen(false)}
+          style={{
+            position: 'absolute',
+            top: '22px',
+            left: 0,
+            zIndex: 60,
+            width: '260px',
+            maxWidth: '75vw',
+            padding: '0.6rem 0.75rem',
+            borderRadius: '10px',
+            background: 'var(--bg-card)',
+            border: '1px solid var(--border-color)',
+            boxShadow: '0 12px 28px rgba(0, 0, 0, 0.38)',
+            fontSize: '0.72rem',
+            lineHeight: 1.45,
+            color: 'var(--text-primary)',
+            fontWeight: 500,
+          }}
+        >
+          <div style={{ fontWeight: 800, color: '#38bdf8', marginBottom: '3px', fontSize: '0.73rem' }}>{label} — Data Source</div>
+          <div>{info}</div>
+        </div>
+      )}
+    </span>
+  );
+}
+
+function KpiCard({ icon, label, value, sub, info, color }) {
   return (
     <div
       style={{
@@ -1685,8 +1763,11 @@ function KpiCard({ icon, label, value, sub, color }) {
         gap: '0.3rem',
       }}
     >
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-        <span style={{ fontSize: '0.74rem', fontWeight: 700, color: 'var(--text-muted)' }}>{label}</span>
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '6px' }}>
+        <span style={{ fontSize: '0.74rem', fontWeight: 700, color: 'var(--text-muted)', display: 'inline-flex', alignItems: 'center', gap: '5px' }}>
+          {label}
+          <CardInfoButton info={info} label={label} />
+        </span>
         <span style={{ color }}>{icon}</span>
       </div>
       <div style={{ fontSize: '1.12rem', fontWeight: 800, color: 'var(--text-primary)' }}>{value}</div>
@@ -1695,7 +1776,7 @@ function KpiCard({ icon, label, value, sub, color }) {
   );
 }
 
-function MiniStat({ label, value, sub, accent }) {
+function MiniStat({ label, value, sub, info, accent }) {
   return (
     <div
       style={{
@@ -1705,7 +1786,10 @@ function MiniStat({ label, value, sub, accent }) {
         padding: '0.65rem 0.85rem',
       }}
     >
-      <div style={{ fontSize: '0.72rem', fontWeight: 700, color: 'var(--text-muted)' }}>{label}</div>
+      <div style={{ fontSize: '0.72rem', fontWeight: 700, color: 'var(--text-muted)', display: 'inline-flex', alignItems: 'center', gap: '5px' }}>
+        {label}
+        <CardInfoButton info={info} label={label} />
+      </div>
       <div style={{ fontSize: '0.95rem', fontWeight: 800, color: accent || 'var(--text-primary)', marginTop: '2px' }}>
         {value}
       </div>
