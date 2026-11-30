@@ -104,6 +104,8 @@ export default function InventoryGrid({
   entityId = 'Elite Online'
 }) {
   const safeItems = Array.isArray(items) ? items : [];
+  const [ledgerPage, setLedgerPage] = useState(1);
+  const [ledgerSort, setLedgerSort] = useState('valuation');
 
   // Shared cross-lookup map for product images & descriptions by exact SKU, base SKU, and brandCodes
   const { sharedImageMap, enrichedCatalogItems } = useMemo(() => {
@@ -1921,7 +1923,7 @@ export default function InventoryGrid({
           onClick={() => setActiveSubTab('ledger')}
           className={`glass-subtab-btn ${activeSubTab === 'ledger' ? 'active' : ''}`}
         >
-          📒 Stock Ledger
+          Stock Ledger
         </button>
       </div>
 
@@ -3982,69 +3984,179 @@ export default function InventoryGrid({
         };
         (inwardData?.items || []).forEach(it => {
           const row = ensureRow(it.skuCode || it.sku, it.itemName, it.party, it.facility, it.purchasePrice);
-          row.inQty += Number(it.qty || it.total || 0);
+          row.inQty += Math.max(0, Number(it.qty || it.total || 0));
         });
         (outwardData?.items || []).forEach(it => {
           const row = ensureRow(it.skuCode || it.sku, it.itemName, it.party, it.facility, it.purchasePrice);
-          row.outQty += Number(it.total || it.qty || 0);
+          row.outQty += Math.max(0, Number(it.total || it.qty || 0));
         });
         facilityScopedItems.forEach(it => {
           const row = ensureRow(it.skuCode || it.sku, it.itemName, it.party, it.facility, it.purchasePrice);
           row.balance = Math.max(0, Number(it.currentlyAvailableStock) || 0);
         });
-        const rows = Array.from(ledgerMap.values()).filter(r =>
+        const filteredRows = Array.from(ledgerMap.values()).filter(r =>
           !searchTerm.trim() ||
           r.sku.toLowerCase().includes(searchTerm.toLowerCase()) ||
           r.itemName.toLowerCase().includes(searchTerm.toLowerCase())
         );
+        const rows = [...filteredRows].sort((a, b) => {
+          if (ledgerSort === 'balance') return b.balance - a.balance;
+          if (ledgerSort === 'sku') return a.sku.localeCompare(b.sku);
+          return (b.balance * b.buyPrice) - (a.balance * a.buyPrice);
+        });
+        const totalIn = rows.reduce((s, r) => s + r.inQty, 0);
+        const totalOut = rows.reduce((s, r) => s + r.outQty, 0);
+        const totalBal = rows.reduce((s, r) => s + r.balance, 0);
+        const totalVal = rows.reduce((s, r) => s + (r.balance * r.buyPrice), 0);
+        const pageSize = 50;
+        const totalPages = Math.max(1, Math.ceil(rows.length / pageSize));
+        const safePage = Math.min(ledgerPage, totalPages);
+        const pageRows = rows.slice((safePage - 1) * pageSize, safePage * pageSize);
+
+        const exportLedgerCsv = () => {
+          const csvRows = [
+            ['SKU Code', 'Item Name', 'Facility', 'Total In', 'Total Out', 'Closing Balance', 'Buy Rate (INR)', 'Valuation (INR)'],
+            ...rows.map(r => [
+              `"${String(r.sku).replace(/"/g, '""')}"`,
+              `"${String(r.itemName).replace(/"/g, '""')}"`,
+              `"${String(r.facility).replace(/"/g, '""')}"`,
+              r.inQty,
+              r.outQty,
+              r.balance,
+              r.buyPrice.toFixed(2),
+              (r.balance * r.buyPrice).toFixed(2)
+            ])
+          ].map(r => r.join(',')).join('\n');
+          const blob = new Blob([csvRows], { type: 'text/csv;charset=utf-8;' });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = `stock-ledger-${new Date().toISOString().slice(0, 10)}.csv`;
+          a.click();
+          URL.revokeObjectURL(url);
+        };
+
         return (
-          <div className="table-responsive-wrapper" style={{ padding: '1rem', borderRadius: '14px', background: 'var(--bg-card, #ffffff)', border: '1px solid var(--border-color, #e2e8f0)' }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.85rem', flexWrap: 'wrap', gap: '0.5rem' }}>
-              <div>
-                <h3 style={{ margin: 0, fontSize: '1rem', fontWeight: 800, color: 'var(--text-primary, #0f172a)' }}>
-                  Item-Wise SKU Stock Ledger (Inward / Outward / Closing Valuation)
-                </h3>
-                <div style={{ fontSize: '0.76rem', color: 'var(--text-muted, #64748b)' }}>
-                  Showing {rows.length} SKU ledger accounts for {facilityFilter === 'All' ? 'All Facilities' : facilityFilter}
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '0.9rem' }}>
+            <div className="glass-scroll-track" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(185px, 1fr))', gap: '0.75rem' }}>
+              <div className="glass-calc-card">
+                <span className="glass-calc-title">SKU LEDGER ACCOUNTS</span>
+                <span className="glass-calc-value">{rows.length.toLocaleString('en-IN')}</span>
+                <span className="glass-calc-sub">{facilityFilter === 'All' ? 'All Facilities' : facilityFilter}</span>
+              </div>
+              <div className="glass-calc-card">
+                <span className="glass-calc-title">TOTAL INWARD</span>
+                <span className="glass-calc-value" style={{ color: '#34d399' }}>+{totalIn.toLocaleString('en-IN')}</span>
+                <span className="glass-calc-sub">Cumulative receipts</span>
+              </div>
+              <div className="glass-calc-card">
+                <span className="glass-calc-title">TOTAL OUTWARD</span>
+                <span className="glass-calc-value" style={{ color: '#fb7185' }}>{totalOut.toLocaleString('en-IN')}</span>
+                <span className="glass-calc-sub">Cumulative dispatches</span>
+              </div>
+              <div className="glass-calc-card">
+                <span className="glass-calc-title">CLOSING VALUATION</span>
+                <span className="glass-calc-value" style={{ color: '#38bdf8' }}>₹{totalVal.toLocaleString('en-IN', { maximumFractionDigits: 2 })}</span>
+                <span className="glass-calc-sub">{totalBal.toLocaleString('en-IN')} Closing Units</span>
+              </div>
+            </div>
+
+            <div className="glass-panel" style={{ padding: '1rem 1.15rem', borderRadius: '14px', overflow: 'hidden' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.9rem', flexWrap: 'wrap', gap: '0.65rem' }}>
+                <div>
+                  <h3 style={{ margin: 0, fontSize: '0.98rem', fontWeight: 800, color: 'var(--text-primary)' }}>
+                    Item-Wise SKU Stock Ledger
+                  </h3>
+                  <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)', marginTop: '2px' }}>
+                    Inward, Outward, Closing Balance &amp; Cost Valuation ({rows.length} accounts)
+                  </div>
+                </div>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
+                  <input
+                    type="text"
+                    className="form-control"
+                    value={searchTerm}
+                    onChange={e => { setSearchTerm(e.target.value); setLedgerPage(1); }}
+                    placeholder="Filter by SKU or item name..."
+                    style={{ minWidth: '210px', padding: '0.42rem 0.75rem', fontSize: '0.8rem', borderRadius: '8px' }}
+                  />
+                  <select
+                    className="form-control"
+                    value={ledgerSort}
+                    onChange={e => { setLedgerSort(e.target.value); setLedgerPage(1); }}
+                    style={{ width: 'auto', padding: '0.42rem 0.65rem', fontSize: '0.8rem', borderRadius: '8px' }}
+                  >
+                    <option value="valuation">Sort: Valuation (High)</option>
+                    <option value="balance">Sort: Balance (High)</option>
+                    <option value="sku">Sort: SKU (A–Z)</option>
+                  </select>
+                  <button
+                    type="button"
+                    className="btn-secondary"
+                    onClick={exportLedgerCsv}
+                    style={{ padding: '0.42rem 0.85rem', fontSize: '0.78rem', fontWeight: 700, whiteSpace: 'nowrap' }}
+                  >
+                    Export CSV
+                  </button>
                 </div>
               </div>
-              <input
-                type="text"
-                value={searchTerm}
-                onChange={e => setSearchTerm(e.target.value)}
-                placeholder="Filter ledger by SKU or item name..."
-                style={{ padding: '0.4rem 0.75rem', borderRadius: '8px', border: '1px solid var(--border-color, #cbd5e1)', fontSize: '0.82rem', minWidth: '220px' }}
-              />
-            </div>
-            <div style={{ overflowX: 'auto' }}>
-              <table style={{ width: '100%', minWidth: '760px', borderCollapse: 'collapse', fontSize: '0.82rem' }}>
-                <thead>
-                  <tr style={{ background: 'rgba(148,163,184,0.12)', borderBottom: '2px solid var(--border-color, #e2e8f0)' }}>
-                    <th style={{ textAlign: 'left', padding: '8px 10px' }}>SKU Code</th>
-                    <th style={{ textAlign: 'left', padding: '8px 10px' }}>Item Name</th>
-                    <th style={{ textAlign: 'left', padding: '8px 10px' }}>Facility</th>
-                    <th style={{ textAlign: 'right', padding: '8px 10px', color: '#059669' }}>Total In</th>
-                    <th style={{ textAlign: 'right', padding: '8px 10px', color: '#dc2626' }}>Total Out</th>
-                    <th style={{ textAlign: 'right', padding: '8px 10px', color: '#0284c7' }}>Closing Balance</th>
-                    <th style={{ textAlign: 'right', padding: '8px 10px' }}>Buy Rate (₹)</th>
-                    <th style={{ textAlign: 'right', padding: '8px 10px', color: '#059669' }}>Valuation (₹)</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {rows.slice(0, 200).map((r, i) => (
-                    <tr key={r.sku + i} style={{ borderBottom: '1px solid var(--border-color, #f1f5f9)' }}>
-                      <td style={{ padding: '7px 10px', fontWeight: 700, fontFamily: 'monospace' }}>{r.sku}</td>
-                      <td style={{ padding: '7px 10px' }}>{r.itemName}</td>
-                      <td style={{ padding: '7px 10px', color: 'var(--text-muted, #64748b)' }}>{r.facility}</td>
-                      <td style={{ padding: '7px 10px', textAlign: 'right', color: '#059669', fontWeight: 700 }}>+{r.inQty}</td>
-                      <td style={{ padding: '7px 10px', textAlign: 'right', color: '#dc2626', fontWeight: 700 }}>{r.outQty}</td>
-                      <td style={{ padding: '7px 10px', textAlign: 'right', color: '#0284c7', fontWeight: 800 }}>{r.balance}</td>
-                      <td style={{ padding: '7px 10px', textAlign: 'right' }}>₹{r.buyPrice.toFixed(2)}</td>
-                      <td style={{ padding: '7px 10px', textAlign: 'right', fontWeight: 800, color: '#059669' }}>₹{(r.balance * r.buyPrice).toLocaleString('en-IN', { maximumFractionDigits: 2 })}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
+
+              {rows.length === 0 ? (
+                <div style={{ padding: '2.5rem 1rem', textAlign: 'center', color: 'var(--text-muted)', fontSize: '0.85rem' }}>
+                  No SKU ledger records match the current filter.
+                </div>
+              ) : (
+                <div style={{ overflowX: 'auto' }}>
+                  <table style={{ width: '100%', minWidth: '780px', borderCollapse: 'collapse', fontSize: '0.81rem' }}>
+                    <thead>
+                      <tr style={{ borderBottom: '1px solid var(--border-light)', color: 'var(--text-muted)', fontSize: '0.73rem', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
+                        <th style={{ textAlign: 'left', padding: '10px 10px', fontWeight: 700 }}>SKU Code</th>
+                        <th style={{ textAlign: 'left', padding: '10px 10px', fontWeight: 700 }}>Item Name</th>
+                        <th style={{ textAlign: 'left', padding: '10px 10px', fontWeight: 700 }}>Facility</th>
+                        <th style={{ textAlign: 'right', padding: '10px 10px', fontWeight: 700, color: '#34d399' }}>Total In</th>
+                        <th style={{ textAlign: 'right', padding: '10px 10px', fontWeight: 700, color: '#fb7185' }}>Total Out</th>
+                        <th style={{ textAlign: 'right', padding: '10px 10px', fontWeight: 700, color: '#38bdf8' }}>Closing Balance</th>
+                        <th style={{ textAlign: 'right', padding: '10px 10px', fontWeight: 700 }}>Buy Rate</th>
+                        <th style={{ textAlign: 'right', padding: '10px 10px', fontWeight: 700, color: '#34d399' }}>Valuation</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {pageRows.map((r, i) => {
+                        const balColor = r.balance <= 0 ? '#fb7185' : r.balance <= 5 ? '#fbbf24' : '#38bdf8';
+                        return (
+                          <tr key={r.sku + i} style={{ borderBottom: '1px solid var(--border-light)' }}>
+                            <td style={{ padding: '9px 10px', fontWeight: 700, fontFamily: 'monospace', color: 'var(--text-primary)', whiteSpace: 'nowrap' }}>{r.sku}</td>
+                            <td style={{ padding: '9px 10px', color: 'var(--text-primary)', fontWeight: 500 }}>{r.itemName}</td>
+                            <td style={{ padding: '9px 10px', color: 'var(--text-muted)', whiteSpace: 'nowrap' }}>{r.facility}</td>
+                            <td style={{ padding: '9px 10px', textAlign: 'right', color: '#34d399', fontWeight: 700, whiteSpace: 'nowrap' }}>+{r.inQty.toLocaleString('en-IN')}</td>
+                            <td style={{ padding: '9px 10px', textAlign: 'right', color: '#fb7185', fontWeight: 700, whiteSpace: 'nowrap' }}>{r.outQty.toLocaleString('en-IN')}</td>
+                            <td style={{ padding: '9px 10px', textAlign: 'right', fontWeight: 800, whiteSpace: 'nowrap' }}>
+                              <span style={{ color: balColor }}>{r.balance.toLocaleString('en-IN')}</span>
+                            </td>
+                            <td style={{ padding: '9px 10px', textAlign: 'right', color: 'var(--text-muted)', whiteSpace: 'nowrap' }}>₹{r.buyPrice.toFixed(2)}</td>
+                            <td style={{ padding: '9px 10px', textAlign: 'right', fontWeight: 800, color: '#34d399', whiteSpace: 'nowrap' }}>
+                              ₹{(r.balance * r.buyPrice).toLocaleString('en-IN', { maximumFractionDigits: 2 })}
+                            </td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+
+              {rows.length > pageSize && (
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.5rem', paddingTop: '0.85rem', marginTop: '0.5rem', borderTop: '1px solid var(--border-light)' }}>
+                  <span style={{ fontSize: '0.76rem', color: 'var(--text-muted)' }}>
+                    Showing {((safePage - 1) * pageSize) + 1}–{Math.min(rows.length, safePage * pageSize)} of {rows.length} SKU accounts
+                  </span>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
+                    <button type="button" className="btn-secondary" disabled={safePage <= 1} onClick={() => setLedgerPage(p => Math.max(1, p - 1))} style={{ padding: '4px 10px', fontSize: '0.76rem' }}>Prev</button>
+                    <span style={{ fontSize: '0.76rem', fontWeight: 700, padding: '0 6px', color: 'var(--text-primary)' }}>Page {safePage} / {totalPages}</span>
+                    <button type="button" className="btn-secondary" disabled={safePage >= totalPages} onClick={() => setLedgerPage(p => Math.min(totalPages, p + 1))} style={{ padding: '4px 10px', fontSize: '0.76rem' }}>Next</button>
+                  </div>
+                </div>
+              )}
             </div>
           </div>
         );
