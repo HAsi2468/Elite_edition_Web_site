@@ -154,7 +154,7 @@ export default function JobChallanPanel({ companyId = 'stitching', currentUser =
     let active = true;
     const loadDynamicMasters = async () => {
       try {
-        const isStitching = company.id === 'stitching';
+        const isStitching = company.id === 'stitching' || company.id === 'elite_edition';
         const isDigitalPrint = company.id === 'digital_print';
         const isOnline = company.id === 'elite_online';
 
@@ -165,15 +165,17 @@ export default function JobChallanPanel({ companyId = 'stitching', currentUser =
           partiesRes,
           vendorsRes,
           stitchingCfgRes,
+          companySettingsRes,
           designsRes,
           garmentCardsRes,
         ] = await Promise.allSettled([
           api.getBillingVendors ? api.getBillingVendors(company.name) : Promise.resolve([]),
           api.getBillingCustomers ? api.getBillingCustomers(company.name) : Promise.resolve([]),
-          isDigitalPrint && api.getFabricVendors ? api.getFabricVendors() : Promise.resolve([]),
+          api.getFabricVendors ? api.getFabricVendors() : Promise.resolve([]),
           isOnline && api.getParties ? api.getParties() : Promise.resolve([]),
           isOnline && api.getVendors ? api.getVendors() : Promise.resolve([]),
           isStitching && api.getStitchingConfig ? api.getStitchingConfig() : Promise.resolve(null),
+          api.getCompanySettings ? api.getCompanySettings(company.name) : Promise.resolve(null),
           api.getDesigns ? api.getDesigns({ limit: 300, department: company.id }) : Promise.resolve([]),
           isStitching && api.getGarmentJobCards ? api.getGarmentJobCards({ limit: 150 }) : Promise.resolve([]),
         ]);
@@ -204,9 +206,16 @@ export default function JobChallanPanel({ companyId = 'stitching', currentUser =
 
         if (billingVendorsRes.status === 'fulfilled') pushParties(billingVendorsRes.value, 'Vendor');
         if (billingCustomersRes.status === 'fulfilled') pushParties(billingCustomersRes.value, 'Customer');
-        if (isDigitalPrint && fabricVendorsRes.status === 'fulfilled') pushParties(fabricVendorsRes.value, 'Fabric Vendor');
+        if (fabricVendorsRes.status === 'fulfilled') pushParties(fabricVendorsRes.value, 'Fabric Vendor');
         if (isOnline && partiesRes.status === 'fulfilled') pushParties(partiesRes.value, 'Party');
         if (isOnline && vendorsRes.status === 'fulfilled') pushParties(vendorsRes.value, 'Vendor');
+
+        if (companySettingsRes.status === 'fulfilled' && companySettingsRes.value) {
+          const cs = companySettingsRes.value?.data || companySettingsRes.value;
+          if (Array.isArray(cs?.vendors)) pushParties(cs.vendors, 'Vendor');
+          if (Array.isArray(cs?.parties)) pushParties(cs.parties, 'Party');
+          if (Array.isArray(cs?.karigars)) pushParties(cs.karigars, 'Karigar');
+        }
 
         // 2. Elite Stitching Settings: Parties, Vendors & Process Types
         if (isStitching && stitchingCfgRes.status === 'fulfilled' && stitchingCfgRes.value) {
