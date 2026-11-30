@@ -232,6 +232,8 @@ export const ROUTE_ALIASES = {
   'yamunaji': { tab: 'yj_invoices', dept: 'yamunaji' },
   'yj': { tab: 'yj_invoices', dept: 'yamunaji' },
   'yj_rfd': { tab: 'yj_rfd', dept: 'yamunaji' },
+  'yj-fabric-process': { tab: 'yj_rfd', dept: 'yamunaji' },
+  'yj_fabric_process': { tab: 'yj_rfd', dept: 'yamunaji' },
   'rfd': { tab: 'yj_rfd', dept: 'yamunaji' },
   'fabric_process': { tab: 'yj_rfd', dept: 'yamunaji' },
   'fabric-process': { tab: 'yj_rfd', dept: 'yamunaji' },
@@ -445,7 +447,7 @@ export function getCanonicalHashForTab(tab, queryString = '') {
   else if (tab === 'ew_raw_materials') alias = 'ew-raw-materials';
   else if (tab === 'ew_design') alias = 'ew-design';
   else if (tab === 'yj_raw_materials') alias = 'yj-raw-materials';
-  else if (tab === 'yj_rfd') alias = 'fabric-process';
+  else if (tab === 'yj_rfd') alias = 'yj-fabric-process';
   else if (tab === 'es_raw_materials') alias = 'es-raw-materials';
   else if (tab === 'raw_materials') alias = 'raw-materials';
   return `#${alias}${queryString}`;
@@ -1675,6 +1677,14 @@ export default function App() {
   }, [currentUser?.role, JSON.stringify(currentUser?.permissions || []), JSON.stringify(currentUser?.allowedCompanies || []), activeDepartment, hasEliteOnlineAccess, hasDigitalPrintAccess, hasStitchingAccess, hasEliteEditionAccess, hasEliteFabtexAccess, hasSobiseAccess, hasEthnoWearAccess, hasYamunajiAccess, hasExedpAccess, hasCommunicationAccess, hasTaskAccess, isMasterOrMainAdmin, isSuperOrAdmin]);
 
   const handleNavClick = (tab) => {
+    const navDept = getDepartmentForTab(tab);
+    if (navDept) {
+      if (navDept !== activeDepartment) setActiveDepartment(navDept);
+      try {
+        localStorage.setItem('elite_active_dept', navDept);
+        localStorage.setItem('elite_active_department', navDept);
+      } catch (e) {}
+    }
     setActiveTab(tab);
     setMobileMenuOpen(false);
     if (typeof window !== 'undefined') {
