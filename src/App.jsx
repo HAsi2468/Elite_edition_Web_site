@@ -1903,6 +1903,10 @@ export default function App() {
     }
 
     const effectiveDept = routeDept || activeDepartment;
+    if (activeTab === 'dashboard' && !isCompanyAllowed('elite_online')) {
+      goToDepartmentDashboard();
+      return;
+    }
     if (effectiveDept && !isCompanyAllowed(effectiveDept)) {
       setActiveTab('no-access');
       return;
@@ -1912,6 +1916,8 @@ export default function App() {
     const isAllowed = userPerms.some(p => {
       if (p === activeTab) return true;
       if (activeTab === 'catalog' && p === 'inventory') return true;
+      if (activeTab === 'jobcards' && (p === 'jobcards' || p === 'jobcards_list' || p === 'jobcards_sample')) return true;
+      if ((activeTab === 'jobcards_status_dashboard' || activeTab === 'jobcards_status') && (p === 'jobcards_status_dashboard' || p === 'jobcards_status' || p === 'jobcards_list' || p === 'jobcards_tracking')) return true;
       if (activeTab === 'jobcards_list' && (p === 'stitching_jobcards' || p === 'jobcards_list' || p === 'jobcards')) return true;
       if (activeTab === 'jobcards_catalogue' && (p === 'stitching_design' || p === 'jobcards_catalogue' || p === 'jobcards')) return true;
       if ((activeTab === 'jobcards_stitching_challan' || activeTab === 'jobcards_fabric') && (p === 'stitching_fabric' || p === 'jobcards_stitching_challan' || p === 'jobcards_fabric')) return true;
@@ -1919,7 +1925,8 @@ export default function App() {
       if ((activeTab === 'es_invoices' || activeTab === 'stitching_invoices' || activeTab === 'es_finance') && (p === 'es_invoices' || p === 'stitching_invoices' || p === 'es_finance')) return true;
       if ((activeTab === 'jobcards_business_connection' || activeTab === 'business_connection') && (p === 'jobcards_business_connection' || p === 'business_connection' || p === 'jobcards_master_ai')) return true;
       if ((activeTab === 'jobcards_crm' || activeTab === 'crm_leads' || activeTab === 'crm_profiles') && (p === 'jobcards_crm' || p === 'crm_department' || p === 'crm' || p === 'crm_leads' || p === 'crm_profiles')) return true;
-      if (activeTab === 'job_challan' && (p === 'job_challan' || p === 'jobcards_challan' || p === 'jobcards_billing' || p === 'es_invoices' || p === 'ee_invoices' || p === 'ef_invoices' || p === 'so_invoices' || p === 'ew_invoices' || p === 'yj_invoices')) return true;
+      if ((activeTab === 'job_challan' || activeTab === 'jobcards_challan') && (p === 'job_challan' || p === 'jobcards_challan' || p === 'jobcards_billing' || p === 'es_invoices' || p === 'ee_invoices' || p === 'ef_invoices' || p === 'so_invoices' || p === 'ew_invoices' || p === 'yj_invoices')) return true;
+      if ((activeTab === 'jobcards_expense' || activeTab === 'jobcards_expenses') && (p === 'jobcards_expense' || p === 'jobcards_expenses' || p === 'expense_dashboard' || p === 'expense_create')) return true;
       if (activeTab === 'raw_materials' && (p === 'raw_materials' || p.endsWith('_raw_materials'))) return true;
       if (activeTab === 'jobcards_complain' && (p === 'jobcards_complain' || p === 'jobcards_complaints' || p === 'complaint_dashboard' || p === 'complaint_create')) return true;
       if (activeTab === 'designer_screen' && (p === 'designer_screen' || p === 'designer_module' || p === 'jobcards_sample')) return true;
