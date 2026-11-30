@@ -25,6 +25,7 @@ import { ErpTh, MasterCheckboxTh, RowCheckboxTd, getRowHighlightStyle } from './
 import * as XLSX from 'xlsx';
 import { lookupPincode, lookupLocation, getStateCode, inferStateFromGstin } from '../utils/postalCodeHelper';
 import MasterInvoiceTemplate, { getCompanyTheme } from './MasterInvoiceTemplate';
+import InfiniteScrollPagination from './InfiniteScrollPagination';
 
 const R2_PUBLIC_BASE = 'https://pub-66cb4aaa7dca442893dd7569e70ff7bd.r2.dev';
 
@@ -302,6 +303,7 @@ export default function EliteBillingDepartment({
   const [ledgerDateStart, setLedgerDateStart] = useState('');
   const [ledgerDateEnd, setLedgerDateEnd] = useState('');
   const [ledgerFormat, setLedgerFormat] = useState('pdf'); // 'excel', 'pdf', 'csv', 'print'
+  const [isExportingLedger, setIsExportingLedger] = useState(false);
   // ── Purchase Module States ─────────────────────────────────────────────
   const [purchases, setPurchases] = useState(() => {
     try {
@@ -372,8 +374,23 @@ export default function EliteBillingDepartment({
   // Pagination states for invoices & purchases (25 default for low browser memory)
   const [invoicePage, setInvoicePage] = useState(1);
   const [invoicePageSize, setInvoicePageSize] = useState(25);
+  const [invoiceVisibleCount, setInvoiceVisibleCount] = useState(25);
+  const [invoiceLoadingMore, setInvoiceLoadingMore] = useState(false);
   const [purchasePage, setPurchasePage] = useState(1);
   const [purchasePageSize, setPurchasePageSize] = useState(25);
+
+  const handleLoadMoreInvoices = useCallback(() => {
+    if (invoiceLoadingMore) return;
+    setInvoiceLoadingMore(true);
+    setTimeout(() => {
+      setInvoiceVisibleCount(v => v + (typeof invoicePageSize === 'number' ? invoicePageSize : 25));
+      setInvoiceLoadingMore(false);
+    }, 100);
+  }, [invoiceLoadingMore, invoicePageSize]);
+
+  useEffect(() => {
+    setInvoiceVisibleCount(invoicePageSize === 'all' ? 999999 : (typeof invoicePageSize === 'number' ? invoicePageSize : 25));
+  }, [search, signedCopyFilter, statusFilter, activeDateRange, companyEntity, invoicePageSize]);
 
   // ── NON-BLOCKING VALIDATION DOCK & INDUSTRIAL SCANNER HOOKS ────────────────
   const { errors: validationErrors, setErrors: setValidationErrors, clearErrors: clearValidationErrors } = useValidationDock();
@@ -2461,35 +2478,38 @@ export default function EliteBillingDepartment({
   };
 
   const handleGenerateLedgerExport = async () => {
-    const { startD, endD } = getLedgerDateRange();
+    setIsExportingLedger(true);
+    try {
+      const { startD, endD } = getLedgerDateRange();
 
-    if (ledgerMode === 'party') {
-      const selectedParty = customers.find(c => String(c._id) === String(selectedPartyId) || String(c.id) === String(selectedPartyId)) || { name: 'All Customers', businessName: 'Global Account Ledger' };
-      const partyName = selectedPartyId === 'ALL' ? 'All Customers (Combined)' : (selectedParty.businessName || selectedParty.name);
-      const ledger = computePartyLedger(selectedPartyId, startD, endD);
+      if (ledgerMode === 'party') {
+        const selectedParty = customers.find(c => String(c._id) === String(selectedPartyId) || String(c.id) === String(selectedPartyId)) || { name: 'All Customers', businessName: 'Global Account Ledger' };
+        const partyName = selectedPartyId === 'ALL' ? 'All Customers (Combined)' : (selectedParty.businessName || selectedParty.name);
+        const ledger = computePartyLedger(selectedPartyId, startD, endD);
 
-      if (ledgerFormat === 'tally' || ledgerFormat === 'xml') {
-        const xmlContent = generateTallyXML({
-          mode: 'party',
-          partyName,
-          partyGstin: selectedParty.gstin,
-          partyPhone: selectedParty.phone,
-          ledger,
-          customers,
-          startD,
-          endD
-        });
-        const blob = new Blob([xmlContent], { type: 'application/xml;charset=utf-8;' });
-        const url = URL.createObjectURL(blob);
-        const link = document.createElement('a');
-        link.href = url;
-        link.setAttribute('download', `Tally_Ledger_${partyName.replace(/\s+/g, '_')}_${new Date().toISOString().split('T')[0]}.xml`);
-        document.body.appendChild(link);
-        link.click();
-        document.body.removeChild(link);
-        triggerPushNotification('🏛️ Tally XML Ready', `Tally XML ledger statement for ${partyName} exported successfully.`, 'success');
-        return;
-      }
+        if (ledgerFormat === 'tally' || ledgerFormat === 'xml') {
+          const xmlContent = generateTallyXML({
+            mode: 'party',
+            partyName,
+            partyGstin: selectedParty.gstin,
+            partyPhone: selectedParty.phone,
+            ledger,
+            customers,
+            startD,
+            endD
+          });
+          const blob = new Blob([xmlContent], { type: 'application/xml;charset=utf-8;' });
+          const url = URL.createObjectURL(blob);
+          const link = document.createElement('a');
+          link.href = url;
+          link.setAttribute('download', `Tally_Ledger_${partyName.replace(/\s+/g, '_')}_${new Date().toISOString().split('T')[0]}.xml`);
+          document.body.appendChild(link);
+          link.click();
+          document.body.removeChild(link);
+          setShowLedgerModal(false);
+          triggerPushNotification('🏛️ Tally XML Ready', `Tally XML ledger statement for ${partyName} exported successfully.`, 'success');
+          return;
+        }
 
       if (ledgerFormat === 'excel') {
         const wb = XLSX.utils.book_new();
@@ -2721,6 +2741,7 @@ export default function EliteBillingDepartment({
 
         const fileName = `Ledger_${partyName.replace(/\s+/g, '_')}_${new Date().toISOString().split('T')[0]}.xlsx`;
         XLSX.writeFile(wb, fileName);
+        setShowLedgerModal(false);
         triggerPushNotification('📊 Excel Export Ready', `Party statement & Tally format for ${partyName} exported as XLSX.`, 'success');
         return;
       }
@@ -2749,7 +2770,9 @@ export default function EliteBillingDepartment({
         document.body.appendChild(link);
         link.click();
         document.body.removeChild(link);
+        setShowLedgerModal(false);
         triggerPushNotification('📒 Ledger Exported', `Party statement for ${partyName} exported successfully.`, 'success');
+        return;
       } else {
         const htmlContent = `
           <div style="font-family: 'Segoe UI', Arial, Helvetica, sans-serif; padding: 15px; color: #0f172a; font-size: 11px; line-height: 1.4;">
@@ -2841,16 +2864,39 @@ export default function EliteBillingDepartment({
           </div>
         `;
 
-        await openPrintOptionsDialog({
-          title: `Party Ledger — ${partyName}`,
-          content: htmlContent,
-          defaultSettings: {
-            paperSize: 'A4',
-            orientation: 'portrait',
-            margin: 'default'
+        if (ledgerFormat === 'print') {
+          await openPrintOptionsDialog({
+            title: `Party Ledger — ${partyName}`,
+            content: htmlContent,
+            defaultSettings: {
+              paperSize: 'A4',
+              orientation: 'portrait',
+              margin: 'default'
+            }
+          });
+          setShowLedgerModal(false);
+          triggerPushNotification('📄 Ledger Ready', `Party statement print ready for ${partyName}.`, 'success');
+        } else {
+          // Default to PDF Document direct download
+          const pdfTitle = `Ledger_${partyName.replace(/\s+/g, '_')}_${new Date().toISOString().split('T')[0]}.pdf`;
+          try {
+            await api.downloadLedgerPdf(htmlContent, pdfTitle);
+            setShowLedgerModal(false);
+            triggerPushNotification('📥 PDF Ledger Downloaded', `Party statement PDF for ${partyName} downloaded successfully.`, 'success');
+          } catch (err) {
+            console.error('Failed to download ledger PDF via API, falling back to print dialog:', err);
+            await openPrintOptionsDialog({
+              title: `Party Ledger — ${partyName}`,
+              content: htmlContent,
+              defaultSettings: {
+                paperSize: 'A4',
+                orientation: 'portrait',
+                margin: 'default'
+              }
+            });
+            setShowLedgerModal(false);
           }
-        });
-        triggerPushNotification('📄 Ledger Ready', `Party statement print ready for ${partyName}.`, 'success');
+        }
       }
     } else {
       // Mode B: Master Ledger Export
@@ -3115,36 +3161,190 @@ export default function EliteBillingDepartment({
         return;
       }
 
-      let csvContent = `ELITE DIGITAL PRINTS — ALL-PARTIES MASTER LEDGER SUMMARY\n`;
-      csvContent += `Report Date: ${new Date().toLocaleDateString('en-IN')}\n\n`;
-      csvContent += `Party Code,Party Name,GSTIN,Phone,Opening Balance (₹),Total Billed (₹),Total Paid (₹),Closing Balance (₹),Status\n`;
+      if (ledgerFormat === 'csv') {
+        let csvContent = `ELITE DIGITAL PRINTS — ALL-PARTIES MASTER LEDGER SUMMARY\n`;
+        csvContent += `Report Date: ${new Date().toLocaleDateString('en-IN')}\n\n`;
+        csvContent += `Party Code,Party Name,GSTIN,Phone,Opening Balance (₹),Total Billed (₹),Total Paid (₹),Closing Balance (₹),Status\n`;
 
+        let grandBilled = 0;
+        let grandPaid = 0;
+        let grandBal = 0;
+
+        customers.forEach(cust => {
+          const partyLedger = computePartyLedger(cust._id, startD, endD);
+          grandBilled += partyLedger.totalDebit;
+          grandPaid += partyLedger.totalCredit;
+          grandBal += partyLedger.closingBalance;
+
+          csvContent += `"CUST-${cust._id.slice(-4).toUpperCase()}","${cust.businessName || cust.name}","${cust.gstin || 'N/A'}","${cust.phone || 'N/A'}",${partyLedger.openingBalance.toFixed(2)},${partyLedger.totalDebit.toFixed(2)},${partyLedger.totalCredit.toFixed(2)},${partyLedger.closingBalance.toFixed(2)},"${partyLedger.closingBalance > 0 ? 'Overdue' : 'Active'}"\n`;
+        });
+
+        csvContent += `\nGRAND TOTALS,,,,,${grandBilled.toFixed(2)},${grandPaid.toFixed(2)},${grandBal.toFixed(2)},\n`;
+
+        const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement('a');
+        link.href = url;
+        link.setAttribute('download', `Master_Ledger_Summary_${new Date().toISOString().split('T')[0]}.csv`);
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        setShowLedgerModal(false);
+        triggerPushNotification('🌐 Master Ledger Exported', `All-Parties Master Ledger exported successfully.`, 'success');
+        return;
+      }
+
+      // Generate HTML for Master Ledger (PDF / Print)
       let grandBilled = 0;
       let grandPaid = 0;
       let grandBal = 0;
-
-      customers.forEach(cust => {
+      const masterPartySummaries = customers.map(cust => {
         const partyLedger = computePartyLedger(cust._id, startD, endD);
         grandBilled += partyLedger.totalDebit;
         grandPaid += partyLedger.totalCredit;
         grandBal += partyLedger.closingBalance;
-
-        csvContent += `"CUST-${cust._id.slice(-4).toUpperCase()}","${cust.businessName || cust.name}","${cust.gstin || 'N/A'}","${cust.phone || 'N/A'}",${partyLedger.openingBalance.toFixed(2)},${partyLedger.totalDebit.toFixed(2)},${partyLedger.totalCredit.toFixed(2)},${partyLedger.closingBalance.toFixed(2)},"${partyLedger.closingBalance > 0 ? 'Overdue' : 'Active'}"\n`;
+        return {
+          code: `CUST-${cust._id.slice(-4).toUpperCase()}`,
+          name: cust.businessName || cust.name || 'Party',
+          gstin: cust.gstin || '—',
+          phone: cust.phone || '—',
+          opening: partyLedger.openingBalance,
+          billed: partyLedger.totalDebit,
+          paid: partyLedger.totalCredit,
+          closing: partyLedger.closingBalance
+        };
       });
 
-      csvContent += `\nGRAND TOTALS,,,,,${grandBilled.toFixed(2)},${grandPaid.toFixed(2)},${grandBal.toFixed(2)},\n`;
+      const masterHtmlContent = `
+        <div style="font-family: 'Segoe UI', Arial, Helvetica, sans-serif; padding: 15px; color: #0f172a; font-size: 11px; line-height: 1.4;">
+          <style>
+            .header { border-bottom: 2.5px solid #7c3aed; padding-bottom: 12px; margin-bottom: 18px; display: flex; justify-content: space-between; align-items: flex-start; }
+            .title { font-size: 22px; font-weight: 800; color: #4c1d95; letter-spacing: -0.5px; }
+            .subtitle { font-size: 11px; color: #64748b; margin-top: 3px; font-weight: 600; }
+            .meta-box { background: #f8fafc; border: 1px solid #e2e8f0; padding: 12px 16px; border-radius: 8px; margin-bottom: 18px; display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; font-size: 11px; }
+            table { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 10px; }
+            th { background: #1e1b4b; color: #ffffff; text-align: left; padding: 7px 8px; font-weight: 700; font-size: 9.5px; text-transform: uppercase; letter-spacing: 0.3px; }
+            td { padding: 6px 8px; border-bottom: 1px solid #e2e8f0; }
+            tr:nth-child(even) { background: #f8fafc; }
+            .num { text-align: right; }
+            .totals-row { font-weight: 800; background: #f1f5f9; border-top: 2px solid #1e1b4b; border-bottom: 2px solid #1e1b4b; font-size: 10.5px; }
+            .footer { margin-top: 30px; display: flex; justify-content: space-between; font-size: 10px; color: #64748b; border-top: 1px solid #e2e8f0; padding-top: 12px; }
+          </style>
 
-      const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
-      const url = URL.createObjectURL(blob);
-      const link = document.createElement('a');
-      link.href = url;
-      link.setAttribute('download', `Master_Ledger_Summary_${new Date().toISOString().split('T')[0]}.csv`);
-      document.body.appendChild(link);
-      link.click();
-      document.body.removeChild(link);
-      triggerPushNotification('🌐 Master Ledger Exported', `All-Parties Master Ledger exported successfully.`, 'success');
+          <div class="header">
+            <div>
+              <div class="title">ELITE DIGITAL PRINTS</div>
+              <div class="subtitle">Cloud Accounting & GST Invoicing — All-Parties Master Ledger Summary</div>
+            </div>
+            <div style="text-align: right; font-size: 11px; color: #475569;">
+              <div style="background: #7c3aed; color: #fff; padding: 3px 8px; border-radius: 4px; font-weight: 800; display: inline-block; margin-bottom: 4px;">MASTER STATEMENT</div>
+              <div><strong>Date:</strong> ${new Date().toLocaleDateString('en-IN')}</div>
+              <div><strong>Period:</strong> ${startD ? formatDateDDMMYYYY(startD) : 'Start'} to ${endD ? formatDateDDMMYYYY(endD) : 'Present'}</div>
+            </div>
+          </div>
+
+          <div class="meta-box">
+            <div>
+              <div style="font-size: 9px; text-transform: uppercase; color: #64748b; font-weight: 700;">Total Parties</div>
+              <div style="font-size: 14px; font-weight: 800; color: #0f172a; margin-top: 2px;">${customers.length}</div>
+            </div>
+            <div>
+              <div style="font-size: 9px; text-transform: uppercase; color: #64748b; font-weight: 700;">Total Billed</div>
+              <div style="font-size: 14px; font-weight: 800; color: #0284c7; margin-top: 2px;">${fmtINR(grandBilled)}</div>
+            </div>
+            <div>
+              <div style="font-size: 9px; text-transform: uppercase; color: #64748b; font-weight: 700;">Total Received</div>
+              <div style="font-size: 14px; font-weight: 800; color: #16a34a; margin-top: 2px;">${fmtINR(grandPaid)}</div>
+            </div>
+            <div>
+              <div style="font-size: 9px; text-transform: uppercase; color: #64748b; font-weight: 700;">Net Balance</div>
+              <div style="font-size: 14px; font-weight: 800; color: ${grandBal > 0 ? '#dc2626' : '#16a34a'}; margin-top: 2px;">${fmtINR(Math.abs(grandBal))} (${grandBal >= 0 ? 'Dr' : 'Cr'})</div>
+            </div>
+          </div>
+
+          <table>
+            <thead>
+              <tr>
+                <th style="width: 10%;">Party Code</th>
+                <th>Party Name</th>
+                <th style="width: 15%;">GSTIN</th>
+                <th style="width: 12%;">Phone</th>
+                <th class="num" style="width: 12%;">Opening Bal (₹)</th>
+                <th class="num" style="width: 12%;">Total Billed (₹)</th>
+                <th class="num" style="width: 12%;">Total Paid (₹)</th>
+                <th class="num" style="width: 15%;">Closing Balance (₹)</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${masterPartySummaries.map(p => `
+                <tr>
+                  <td><strong>${p.code}</strong></td>
+                  <td>${p.name}</td>
+                  <td>${p.gstin}</td>
+                  <td>${p.phone}</td>
+                  <td class="num">${fmtINR(Math.abs(p.opening))} ${p.opening >= 0 ? 'Dr' : 'Cr'}</td>
+                  <td class="num">${fmtINR(p.billed)}</td>
+                  <td class="num">${fmtINR(p.paid)}</td>
+                  <td class="num" style="color: ${p.closing > 0 ? '#dc2626' : '#16a34a'};"><strong>${fmtINR(Math.abs(p.closing))} ${p.closing >= 0 ? 'Dr' : 'Cr'}</strong></td>
+                </tr>
+              `).join('')}
+              <tr class="totals-row">
+                <td colspan="4">GRAND TOTALS (${customers.length} Parties)</td>
+                <td class="num">—</td>
+                <td class="num">${fmtINR(grandBilled)}</td>
+                <td class="num">${fmtINR(grandPaid)}</td>
+                <td class="num">${fmtINR(Math.abs(grandBal))} (${grandBal >= 0 ? 'Dr' : 'Cr'})</td>
+              </tr>
+            </tbody>
+          </table>
+
+          <div class="footer">
+            <div>Prepared By: Accounts & Billing Department — Elite Digital Prints</div>
+            <div>Authorized Signatory: _______________________</div>
+          </div>
+        </div>
+      `;
+
+      if (ledgerFormat === 'print') {
+        await openPrintOptionsDialog({
+          title: `All-Parties Master Ledger`,
+          content: masterHtmlContent,
+          defaultSettings: {
+            paperSize: 'A4',
+            orientation: 'landscape',
+            margin: 'default'
+          }
+        });
+        setShowLedgerModal(false);
+        triggerPushNotification('📄 Master Ledger Ready', `All-Parties statement print preview ready.`, 'success');
+      } else {
+        const masterPdfTitle = `Master_Ledger_Summary_${new Date().toISOString().split('T')[0]}.pdf`;
+        try {
+          await api.downloadLedgerPdf(masterHtmlContent, masterPdfTitle);
+          setShowLedgerModal(false);
+          triggerPushNotification('📥 Master Ledger PDF Downloaded', `All-Parties Master Ledger PDF downloaded successfully.`, 'success');
+        } catch (err) {
+          console.error('Failed to download master ledger PDF via API, falling back to print dialog:', err);
+          await openPrintOptionsDialog({
+            title: `All-Parties Master Ledger`,
+            content: masterHtmlContent,
+            defaultSettings: {
+              paperSize: 'A4',
+              orientation: 'landscape',
+              margin: 'default'
+            }
+          });
+          setShowLedgerModal(false);
+        }
+      }
     }
-  };
+  } catch (err) {
+    console.error('Error generating ledger export:', err);
+    triggerPushNotification('❌ Export Failed', err.message || 'Failed to generate ledger export.', 'error');
+  } finally {
+    setIsExportingLedger(false);
+  }
+};
 
   const handleToggleSelectAllInvoices = (visibleInvoices) => {
     const visibleIds = visibleInvoices.map(i => i._id);
@@ -5475,10 +5675,11 @@ export default function EliteBillingDepartment({
                     return order === 'asc' ? cmp : -cmp;
                   });
                 }
-                const pageSize = invoicePageSize || 25;
-                const totalInvPages = Math.max(1, Math.ceil(sortedInvoices.length / pageSize));
-                const safeInvPage = Math.min(invoicePage, totalInvPages);
-                const paginatedInvoices = sortedInvoices.slice((safeInvPage - 1) * pageSize, safeInvPage * pageSize);
+                const step = typeof invoicePageSize === 'number' ? invoicePageSize : 25;
+                const totalInvPages = Math.max(1, Math.ceil(sortedInvoices.length / (invoicePageSize === 'all' ? Math.max(1, sortedInvoices.length) : step)));
+                const currentVisible = invoicePageSize === 'all' ? sortedInvoices.length : Math.min(sortedInvoices.length, invoiceVisibleCount);
+                const paginatedInvoices = sortedInvoices.slice(0, currentVisible);
+                const currentInvPage = Math.min(totalInvPages, Math.max(1, Math.ceil(paginatedInvoices.length / (invoicePageSize === 'all' ? Math.max(1, sortedInvoices.length) : step))));
                 return (
                   <>
                   <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left', minWidth: '950px' }}>
@@ -5811,23 +6012,78 @@ export default function EliteBillingDepartment({
                       )}
                     </tbody>
                   </table>
-                  {sortedInvoices.length > pageSize && (
-                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.5rem', padding: '0.75rem 1rem', borderTop: '1px solid var(--border-light)' }}>
-                      <span style={{ fontSize: '0.78rem', color: 'var(--text-muted)' }}>
-                        Showing {((safeInvPage - 1) * pageSize) + 1}–{Math.min(sortedInvoices.length, safeInvPage * pageSize)} of {sortedInvoices.length} invoices
-                      </span>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
-                        <button type="button" className="btn-secondary" disabled={safeInvPage <= 1} onClick={() => setInvoicePage(p => Math.max(1, p - 1))} style={{ padding: '4px 10px', fontSize: '0.78rem' }}>Prev</button>
-                        <span style={{ fontSize: '0.78rem', fontWeight: 700, padding: '0 6px' }}>Page {safeInvPage} / {totalInvPages}</span>
-                        <button type="button" className="btn-secondary" disabled={safeInvPage >= totalInvPages} onClick={() => setInvoicePage(p => Math.min(totalInvPages, p + 1))} style={{ padding: '4px 10px', fontSize: '0.78rem' }}>Next</button>
-                      </div>
-                    </div>
-                  )}
+
                   </>
                 );
               })()}
             </div>
           </div>
+
+          {/* Clean Full-Width Infinite Scroll & Pagination Dock */}
+          {(() => {
+            const displayedInvoices = periodInvoices
+              .filter(inv => matchSearchQuery(inv, search, [
+                'invoiceNo', 'ourChallanNo', 'challanNo', 'orderNo', 'dispatchDocNo',
+                'customer.name', 'customer.businessName', 'customer.phone', 'customer.gstin',
+                'items.itemName', 'items.jobNo', 'items.lotNo', 'items.partyChallan', 'items.ourChallanNo', 'items.hsnCode'
+              ]))
+              .filter(inv => {
+                if (!signedCopyFilter || signedCopyFilter === 'All') return true;
+                const sc = inv.signedCopy;
+                const st = sc?.status;
+                if (signedCopyFilter === 'NOT_UPLOADED') {
+                  return !sc || !st || st === 'NONE' || (!sc.images?.length && !sc.pdfUrl && !sc.fileUrl && st !== 'APPROVED' && st !== 'PENDING' && st !== 'REJECTED');
+                }
+                if (signedCopyFilter === 'PENDING') return st === 'PENDING' || st === 'IN_PROCESS' || st === 'UPLOADED';
+                if (signedCopyFilter === 'APPROVED') return st === 'APPROVED';
+                if (signedCopyFilter === 'REJECTED') return st === 'REJECTED';
+                return true;
+              });
+            const totalCount = displayedInvoices.length;
+            const step = typeof invoicePageSize === 'number' ? invoicePageSize : 25;
+            const totalPages = Math.max(1, Math.ceil(totalCount / (invoicePageSize === 'all' ? Math.max(1, totalCount) : step)));
+            const currentCount = invoicePageSize === 'all' ? totalCount : Math.min(totalCount, invoiceVisibleCount);
+            const currentPage = Math.min(totalPages, Math.max(1, Math.ceil(currentCount / (invoicePageSize === 'all' ? Math.max(1, totalCount) : step))));
+
+            if (totalCount === 0) return null;
+
+            return (
+              <InfiniteScrollPagination
+                hasMore={currentCount < totalCount}
+                loading={loading && invoices.length === 0}
+                loadingMore={invoiceLoadingMore}
+                onLoadMore={handleLoadMoreInvoices}
+                page={currentPage}
+                pages={totalPages}
+                total={totalCount}
+                currentCount={currentCount}
+                itemName="invoices"
+                pageSize={invoicePageSize}
+                pageSizeOptions={[25, 50, 100, 250, 'All']}
+                onPageSizeChange={(newSize) => {
+                  const s = newSize === 'All' ? 'all' : Number(newSize);
+                  setInvoicePageSize(s);
+                  setInvoiceVisibleCount(s === 'all' ? totalCount : s);
+                }}
+                onLoadAll={() => {
+                  setInvoicePageSize('all');
+                  setInvoiceVisibleCount(totalCount);
+                }}
+                onPrevPage={() => {
+                  setInvoiceVisibleCount(v => Math.max(step, v - step));
+                }}
+                onNextPage={() => {
+                  setInvoiceVisibleCount(v => Math.min(totalCount, v + step));
+                }}
+                onFirstPage={() => {
+                  setInvoiceVisibleCount(step);
+                }}
+                onLastPage={() => {
+                  setInvoiceVisibleCount(totalCount);
+                }}
+              />
+            );
+          })()}
         </div>
       )}
 
@@ -10999,12 +11255,13 @@ export default function EliteBillingDepartment({
 
             {/* Modal Actions */}
             <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.6rem', marginTop: '0.5rem' }}>
-              <button onClick={() => setShowLedgerModal(false)} style={{ padding: '0.6rem 1.2rem', borderRadius: '8px', background: 'rgba(15, 23, 42, 0.8)', border: '1px solid rgba(255, 255, 255, 0.16)', color: '#e2e8f0', fontWeight: 700, cursor: 'pointer' }}>Cancel</button>
+              <button onClick={() => setShowLedgerModal(false)} disabled={isExportingLedger} style={{ padding: '0.6rem 1.2rem', borderRadius: '8px', background: 'rgba(15, 23, 42, 0.8)', border: '1px solid rgba(255, 255, 255, 0.16)', color: '#e2e8f0', fontWeight: 700, cursor: isExportingLedger ? 'not-allowed' : 'pointer' }}>Cancel</button>
               <button
                 onClick={handleGenerateLedgerExport}
-                style={{ padding: '0.6rem 1.5rem', borderRadius: '8px', background: 'linear-gradient(135deg, #0284c7 0%, #2563eb 100%)', border: 'none', color: '#ffffff', fontWeight: 800, display: 'inline-flex', alignItems: 'center', gap: '0.5rem', cursor: 'pointer', boxShadow: '0 4px 14px rgba(37, 99, 235, 0.3)' }}
+                disabled={isExportingLedger}
+                style={{ padding: '0.6rem 1.5rem', borderRadius: '8px', background: isExportingLedger ? 'rgba(37, 99, 235, 0.5)' : 'linear-gradient(135deg, #0284c7 0%, #2563eb 100%)', border: 'none', color: '#ffffff', fontWeight: 800, display: 'inline-flex', alignItems: 'center', gap: '0.5rem', cursor: isExportingLedger ? 'not-allowed' : 'pointer', boxShadow: '0 4px 14px rgba(37, 99, 235, 0.3)' }}
               >
-                <Download size={16} /> Generate &amp; Download Ledger
+                <Download size={16} /> {isExportingLedger ? 'Generating PDF...' : 'Generate & Download Ledger'}
               </button>
             </div>
 

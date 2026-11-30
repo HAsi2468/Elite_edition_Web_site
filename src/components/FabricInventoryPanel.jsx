@@ -2069,7 +2069,12 @@ export default function FabricInventoryPanel({ department, onNavigateToBilling, 
       // Check available fresh fused quantity across all matched jobs combined
       const totalFreshMtr = matchedJobs.reduce((sum, j) => sum + parseFloat(j.freshMtr || 0), 0);
       const totalDeliveredMtr = matchedJobs.reduce((sum, j) => sum + parseFloat(j.deliveredMtr || 0), 0);
-      const totalAvailableFresh = Math.max(0, totalFreshMtr - totalDeliveredMtr);
+      // When editing an existing challan, credit back its own dispatched meters so they are not double-counted
+      const editChallanPrevMtr = editingChallan
+        ? (parseFloat(editingChallan.totalMtr) || parseFloat(editingChallan.pcs) || 0)
+        : 0;
+      const effectiveDeliveredMtr = Math.max(0, totalDeliveredMtr - editChallanPrevMtr);
+      const totalAvailableFresh = Math.max(0, totalFreshMtr - effectiveDeliveredMtr);
 
       if (totalFreshMtr > 0 && challanTotalMtr > (totalAvailableFresh + 2.0)) {
         const isMulti = matchedJobs.length > 1;
@@ -2878,7 +2883,11 @@ export default function FabricInventoryPanel({ department, onNavigateToBilling, 
       totalDelivered += delivered;
     });
 
-    const availableMtr = Math.max(0, totalFresh - totalDelivered);
+    const editChallanPrevMtr = editingChallan
+      ? (parseFloat(editingChallan.totalMtr) || parseFloat(editingChallan.pcs) || 0)
+      : 0;
+    const effectiveDelivered = Math.max(0, totalDelivered - editChallanPrevMtr);
+    const availableMtr = Math.max(0, totalFresh - effectiveDelivered);
 
     return {
       hasData: hasAnyData,
@@ -2890,7 +2899,7 @@ export default function FabricInventoryPanel({ department, onNavigateToBilling, 
       jobsCount: matched.length,
       jobLabels: matched.map(j => `#${j.jobNo}`).join(', ')
     };
-  }, [challanForm.jobNo, inProgressJobCards]);
+  }, [challanForm.jobNo, inProgressJobCards, editingChallan]);
 
   // Specific list of Job Cards attached to current challan
   const challanSelectedJobs = React.useMemo(() => {

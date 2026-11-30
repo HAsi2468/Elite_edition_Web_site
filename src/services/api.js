@@ -2535,6 +2535,28 @@ export const api = {
       console.log(`[PDF Download] Generated & downloaded in ${(performance.now() - t0).toFixed(0)}ms`);
     },
 
+    async downloadLedgerPdf(html, title = 'Ledger_Statement') {
+      const baseUrl = getBaseUrl();
+      const url = `${baseUrl}/billing/ledger-pdf`;
+      const response = await authFetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ html, title })
+      });
+      if (!response.ok) {
+        let errMsg = 'Failed to generate Ledger PDF';
+        try {
+          const text = await response.text();
+          if (text) errMsg = text;
+        } catch (_) {}
+        throw new Error(errMsg);
+      }
+      const blob = await response.blob();
+      const cleanName = title.endsWith('.pdf') ? title : `${title}.pdf`;
+      downloadOrPreviewPdf(blob, cleanName, { title: title.replace(/\.pdf$/i, '').replace(/[-_]/g, ' ') });
+      return blob;
+    },
+
   async downloadBulkInvoicesPdf(ids = [], fileName = 'Combined_Invoices.pdf') {
       if (!ids || ids.length === 0) return;
       const t0 = performance.now();
