@@ -68,6 +68,7 @@ const DigitalPrintComplainModule = lazyWithRetry(() => import('./components/Digi
 const DigitalPrintExpenseModule = lazyWithRetry(() => import('./components/DigitalPrintExpenseModule'));
 const CompanyDedicatedDashboard = lazyWithRetry(() => import('./components/CompanyDedicatedDashboard'));
 const GarmentJobCardDashboard = lazyWithRetry(() => import('./components/GarmentJobCardDashboard'));
+const StitchingHubPanel = lazyWithRetry(() => import('./components/StitchingHubPanel'));
 const JobChallanPanel = lazyWithRetry(() => import('./components/JobChallanPanel'));
 const CrmPanel = lazyWithRetry(() => import('./components/CrmPanel'));
 const BusinessConnectionPanel = lazyWithRetry(() => import('./components/BusinessConnectionPanel'));
@@ -220,6 +221,9 @@ export const ROUTE_ALIASES = {
   'invoices': { tab: 'ee_invoices', dept: 'elite_edition' },
   'invoice': { tab: 'ee_invoices', dept: 'elite_edition' },
   'ee_invoices': { tab: 'ee_invoices', dept: 'elite_edition' },
+  'ee_stitching': { tab: 'ee_stitching', dept: 'elite_edition' },
+  'ee-stitching': { tab: 'ee_stitching', dept: 'elite_edition' },
+  'stitching': { tab: 'ee_stitching', dept: 'elite_edition' },
   'ew_invoices': { tab: 'ew_invoices', dept: 'ethno_wear' },
   'ew_design': { tab: 'ew_design', dept: 'ethno_wear' },
   'ew-design': { tab: 'ew_design', dept: 'ethno_wear' },
@@ -314,7 +318,7 @@ export const ROUTE_ALIASES = {
 export const ALL_KNOWN_ERP_TABS = new Set([
   'dashboard', 'workspace', 'communication', 'chat', 'task_management', 'tasks', 'task', 'task-manager',
   'elite_online', 'inventory', 'catalog', 'returns', 'sales', 'reports', 'unicommerce', 'myntra', 'admin',
-  'ee_dashboard', 'ee_rfd', 'ee_invoices', 'ee_settings', 'ee_complaints', 'ee_expenses', 'ee_raw_materials',
+  'ee_dashboard', 'ee_rfd', 'ee_stitching', 'ee_invoices', 'ee_settings', 'ee_complaints', 'ee_expenses', 'ee_raw_materials',
   'ef_dashboard', 'ef_rfd', 'ef_invoices', 'ef_settings', 'ef_complaints', 'ef_expenses', 'ef_raw_materials',
   'so_dashboard', 'so_rfd', 'so_invoices', 'so_settings', 'so_complaints', 'so_expenses', 'so_raw_materials',
   'ew_dashboard', 'ew_rfd', 'ew_invoices', 'ew_settings', 'ew_complaints', 'ew_expenses', 'ew_raw_materials',
@@ -441,6 +445,7 @@ export function getCanonicalHashForTab(tab, queryString = '') {
   else if (tab === 'stock_ledger') alias = 'stock-ledger';
   else if (tab === 'eo_raw_materials') alias = 'eo-raw-materials';
   else if (tab === 'ee_raw_materials') alias = 'ee-raw-materials';
+  else if (tab === 'ee_stitching') alias = 'ee-stitching';
   else if (tab === 'ef_raw_materials') alias = 'ef-raw-materials';
   else if (tab === 'ef_rfd') alias = 'ef-fabric-process';
   else if (tab === 'so_raw_materials') alias = 'so-raw-materials';
@@ -1350,7 +1355,7 @@ export default function App() {
 
   // Department permission helpers
   const ELITE_ONLINE_PERMISSIONS = ['dashboard', 'elite_online', 'inventory', 'catalog', 'returns', 'sales', 'eo_scan_pack', 'reports', 'unicommerce', 'myntra', 'eo_complaints', 'eo_expenses', 'eo_settings', 'eo_raw_materials'];
-  const ELITE_EDITION_PERMISSIONS = ['ee_dashboard', 'ee_rfd', 'ee_invoices', 'ee_complaints', 'ee_settings', 'ee_expenses', 'ee_raw_materials'];
+  const ELITE_EDITION_PERMISSIONS = ['ee_dashboard', 'ee_rfd', 'ee_stitching', 'ee_invoices', 'ee_complaints', 'ee_settings', 'ee_expenses', 'ee_raw_materials'];
   const ELITE_FABTEX_PERMISSIONS = ['ef_dashboard', 'ef_rfd', 'ef_invoices', 'ef_complaints', 'ef_settings', 'ef_expenses', 'ef_raw_materials'];
   const SOBISE_PERMISSIONS = ['so_dashboard', 'so_rfd', 'so_invoices', 'so_complaints', 'so_settings', 'so_expenses', 'so_raw_materials'];
   const ETHNO_WEAR_PERMISSIONS = ['ew_invoices', 'ew_dashboard', 'ew_design', 'ew_rfd', 'ew_complaints', 'ew_settings', 'ew_expenses', 'ew_raw_materials'];
@@ -1485,7 +1490,7 @@ export default function App() {
 
   const hasEliteOnlineAccess = isMasterOrMainAdmin || isCompanyAllowed('elite_online');
   const hasDigitalPrintAccess = isMasterOrMainAdmin || isCompanyAllowed('digital_print');
-  const hasStitchingAccess = isMasterOrMainAdmin || isCompanyAllowed('stitching');
+  const hasStitchingAccess = false;
   const hasEliteEditionAccess = isMasterOrMainAdmin || isCompanyAllowed('elite_edition');
   const hasEliteFabtexAccess = isMasterOrMainAdmin || isCompanyAllowed('elite_fabtex');
   const hasSobiseAccess = isMasterOrMainAdmin || isCompanyAllowed('sobise');
@@ -1850,7 +1855,7 @@ export default function App() {
 
     const ALL_SYSTEM_TABS = [
       'dashboard', 'workspace', 'communication', 'task_management', 'tasks', 'task', 'task-manager', 'elite_online', 'inventory', 'catalog', 'returns', 'sales', 'reports', 'unicommerce', 'myntra', 'admin',
-      'ee_dashboard', 'ee_rfd', 'ee_invoices', 'ee_settings', 'ee_complaints', 'ee_expenses', 'ee_raw_materials',
+      'ee_dashboard', 'ee_rfd', 'ee_stitching', 'ee_invoices', 'ee_settings', 'ee_complaints', 'ee_expenses', 'ee_raw_materials',
       'ef_dashboard', 'ef_rfd', 'ef_invoices', 'ef_settings', 'ef_complaints', 'ef_expenses', 'ef_raw_materials',
       'so_dashboard', 'so_rfd', 'so_invoices', 'so_settings', 'so_complaints', 'so_expenses', 'so_raw_materials',
       'ew_dashboard', 'ew_design', 'ew_rfd', 'ew_invoices', 'ew_settings', 'ew_complaints', 'ew_expenses', 'ew_raw_materials',
@@ -3974,6 +3979,7 @@ export default function App() {
                     modules = [
                       { id: 'ee_dashboard', label: 'Dashboard', icon: LayoutDashboard, perm: 'ee_dashboard' },
                       { id: 'ee_rfd', label: 'Fabric Process', icon: Layers, perm: 'ee_rfd' },
+                      { id: 'ee_stitching', label: 'Stitching', icon: Scissors, perm: 'ee_stitching' },
                       { id: 'job_challan', label: 'Job Challan', icon: FileText },
                       { id: 'ee_raw_materials', label: 'Raw Materials', icon: Layers, perm: 'ee_raw_materials' },
                       { id: 'ee_invoices', label: 'Finance & Invoices', icon: Receipt, perm: 'ee_invoices' },
@@ -4412,6 +4418,9 @@ export default function App() {
                       {(!currentUser || isSuperOrAdmin || currentUser.role === 'admin' || currentUser.permissions?.includes('ee_rfd')) &&
                         renderNavItem('ee_rfd', 'Fabric Process', Layers, null, 'Fabric Process')
                       }
+                      {(!currentUser || isSuperOrAdmin || currentUser.role === 'admin' || currentUser.permissions?.includes('ee_stitching')) &&
+                        renderNavItem('ee_stitching', 'Stitching', Scissors, null, 'Stitching')
+                      }
                       {renderNavItem('job_challan', 'Job Challan', FileText, null, 'Job Challan')}
                       {(!currentUser || currentUser.role === 'admin' || currentUser.permissions?.includes('ee_raw_materials')) &&
                         renderNavItem('ee_raw_materials', 'Raw Materials', Layers, null, 'Raw Materials')
@@ -4771,6 +4780,8 @@ export default function App() {
                     <CompanyDedicatedDashboard companyEntity="Elite Edition" onNavigate={(tab) => setActiveTab(tab)} />
                   ) : activeTab === 'ee_rfd' ? (
                     <YamunajiRfdPanel key="Elite Edition" companyEntity="Elite Edition" onNavigate={(tab) => setActiveTab(tab)} />
+                  ) : activeTab === 'ee_stitching' ? (
+                    <StitchingHubPanel onNavigateToBilling={() => setActiveTab('ee_invoices')} />
                   ) : activeTab === 'ee_settings' ? (
                     <CompanySettingsPanel companyEntity="Elite Edition" currentUser={currentUser} />
                   ) : activeTab === 'ee_complaints' ? (
