@@ -390,7 +390,7 @@ export default function EliteBillingDepartment({
 
   useEffect(() => {
     setInvoiceVisibleCount(invoicePageSize === 'all' ? 999999 : (typeof invoicePageSize === 'number' ? invoicePageSize : 25));
-  }, [search, signedCopyFilter, statusFilter, activeDateRange, companyEntity, invoicePageSize]);
+  }, [search, signedCopyFilter, statusFilter, datePreset, customDateStart, customDateEnd, companyEntity, invoicePageSize]);
 
   // ── NON-BLOCKING VALIDATION DOCK & INDUSTRIAL SCANNER HOOKS ────────────────
   const { errors: validationErrors, setErrors: setValidationErrors, clearErrors: clearValidationErrors } = useValidationDock();
