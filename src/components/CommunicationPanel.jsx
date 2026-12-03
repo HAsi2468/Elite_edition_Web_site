@@ -9946,9 +9946,6 @@ export default function CommunicationPanel({ currentUser, onNavigateTab, initial
                               <div
                                 className="phoenix-attach-menu"
                                 style={{
-                                  position: 'absolute',
-                                  bottom: 'calc(100% + 12px)',
-                                  right: 0,
                                   background: 'rgba(15, 23, 42, 0.96)',
                                   backdropFilter: 'blur(20px)',
                                   border: '1px solid rgba(148, 163, 184, 0.25)',
@@ -9956,7 +9953,6 @@ export default function CommunicationPanel({ currentUser, onNavigateTab, initial
                                   boxShadow: '0 16px 40px rgba(2, 6, 23, 0.65)',
                                   zIndex: 9999,
                                   padding: '10px',
-                                  width: 'min(450px, 92vw)',
                                   maxHeight: '64vh',
                                   overflowY: 'auto',
                                   display: 'grid',
