@@ -1073,8 +1073,17 @@ body.glass-theme-active .wa-bubble-trigger:hover {
   width: min(450px, 92vw);
 }
 
+.phoenix-emoji-popover {
+  position: absolute;
+  bottom: calc(100% + 10px);
+  left: 0;
+  width: 410px;
+  max-width: calc(100vw - 24px);
+}
+
 @media (max-width: 768px) {
-  .phoenix-attach-menu {
+  .phoenix-attach-menu,
+  .phoenix-emoji-popover {
     position: fixed;
     left: 12px;
     right: 12px;
