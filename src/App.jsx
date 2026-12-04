@@ -410,6 +410,9 @@ export function resolveActiveRoute(hashStr = '') {
   if (path === 'fabric-process' || path === 'fabric_process' || path === 'rfd') {
     const activeDept = query.dept || (typeof localStorage !== 'undefined' ? (localStorage.getItem('elite_active_dept') || localStorage.getItem('elite_active_department')) : '');
     if (activeDept === 'elite_fabtex') return { tab: 'ef_rfd', dept: 'elite_fabtex', query, queryString, path };
+    if (activeDept === 'sobise') return { tab: 'so_rfd', dept: 'sobise', query, queryString, path };
+    if (activeDept === 'elite_edition') return { tab: 'ee_rfd', dept: 'elite_edition', query, queryString, path };
+    if (activeDept === 'ethno_wear') return { tab: 'ew_rfd', dept: 'ethno_wear', query, queryString, path };
     return { tab: 'yj_rfd', dept: 'yamunaji', query, queryString, path };
   }
 
@@ -4777,9 +4780,9 @@ export default function App() {
                   ) : activeTab.startsWith('jobcards') ? (
                     <JobCardPanel currentUser={currentUser} activeSubTab={activeTab === 'jobcards' ? 'jobcards' : activeTab.replace('jobcards_', '')} department={activeDepartment} />
                   ) : activeTab === 'ee_dashboard' ? (
-                    <CompanyDedicatedDashboard companyEntity="Elite Edition" onNavigate={(tab) => setActiveTab(tab)} />
+                    <CompanyDedicatedDashboard companyEntity="Elite Edition" onNavigate={handleNavClick} />
                   ) : activeTab === 'ee_rfd' ? (
-                    <YamunajiRfdPanel key="Elite Edition" companyEntity="Elite Edition" onNavigate={(tab) => setActiveTab(tab)} />
+                    <YamunajiRfdPanel key="Elite Edition" companyEntity="Elite Edition" onNavigate={handleNavClick} />
                   ) : activeTab === 'ee_stitching' ? (
                     <StitchingHubPanel onNavigateToBilling={() => setActiveTab('ee_invoices')} />
                   ) : activeTab === 'ee_settings' ? (
@@ -4793,9 +4796,9 @@ export default function App() {
                   ) : activeTab === 'ee_invoices' ? (
                     <EliteBillingDepartment companyEntity="Elite Edition" />
                   ) : activeTab === 'ef_dashboard' ? (
-                    <CompanyDedicatedDashboard companyEntity="Elite Fabtex" onNavigate={(tab) => setActiveTab(tab)} />
+                    <CompanyDedicatedDashboard companyEntity="Elite Fabtex" onNavigate={handleNavClick} />
                   ) : activeTab === 'ef_rfd' ? (
-                    <YamunajiRfdPanel key="Elite Fabtex" companyEntity="Elite Fabtex" onNavigate={(tab) => setActiveTab(tab)} />
+                    <YamunajiRfdPanel key="Elite Fabtex" companyEntity="Elite Fabtex" onNavigate={handleNavClick} />
                   ) : activeTab === 'ef_settings' ? (
                     <CompanySettingsPanel companyEntity="Elite Fabtex" currentUser={currentUser} />
                   ) : activeTab === 'ef_complaints' ? (
@@ -4807,9 +4810,9 @@ export default function App() {
                   ) : activeTab === 'ef_invoices' ? (
                     <EliteBillingDepartment companyEntity="Elite Fabtex" department="elite_fabtex" />
                   ) : activeTab === 'so_dashboard' ? (
-                    <CompanyDedicatedDashboard companyEntity="Sobise" onNavigate={(tab) => setActiveTab(tab)} />
+                    <CompanyDedicatedDashboard companyEntity="Sobise" onNavigate={handleNavClick} />
                   ) : activeTab === 'so_rfd' ? (
-                    <YamunajiRfdPanel key="Sobise" companyEntity="Sobise" onNavigate={(tab) => setActiveTab(tab)} />
+                    <YamunajiRfdPanel key="Sobise" companyEntity="Sobise" onNavigate={handleNavClick} />
                   ) : activeTab === 'so_settings' ? (
                     <CompanySettingsPanel companyEntity="Sobise" currentUser={currentUser} />
                   ) : activeTab === 'so_complaints' ? (
@@ -4821,7 +4824,7 @@ export default function App() {
                   ) : activeTab === 'so_invoices' ? (
                     <EliteBillingDepartment companyEntity="Sobise" />
                   ) : activeTab === 'ew_dashboard' ? (
-                    <CompanyDedicatedDashboard companyEntity="Ethno wear" onNavigate={(tab) => setActiveTab(tab)} />
+                    <CompanyDedicatedDashboard companyEntity="Ethno wear" onNavigate={handleNavClick} />
                   ) : activeTab === 'ew_design' ? (
                     <DesignCatalogue
                       department="ethno_wear"
@@ -4829,7 +4832,7 @@ export default function App() {
                       initialSubTab="catalogue"
                     />
                   ) : activeTab === 'ew_rfd' ? (
-                    <YamunajiRfdPanel key="Ethno wear" companyEntity="Ethno wear" onNavigate={(tab) => setActiveTab(tab)} />
+                    <YamunajiRfdPanel key="Ethno wear" companyEntity="Ethno wear" onNavigate={handleNavClick} />
                   ) : activeTab === 'ew_settings' ? (
                     <CompanySettingsPanel companyEntity="Ethno wear" currentUser={currentUser} />
                   ) : activeTab === 'ew_complaints' ? (
@@ -4841,9 +4844,9 @@ export default function App() {
                   ) : activeTab === 'ew_invoices' ? (
                     <EliteBillingDepartment companyEntity="Ethno wear" department="ethno_wear" />
                   ) : activeTab === 'yj_dashboard' ? (
-                    <CompanyDedicatedDashboard companyEntity="Yamunaji" onNavigate={(tab) => setActiveTab(tab)} />
+                    <CompanyDedicatedDashboard companyEntity="Yamunaji" onNavigate={handleNavClick} />
                   ) : activeTab === 'yj_rfd' ? (
-                    <YamunajiRfdPanel key="Yamunaji" companyEntity="Yamunaji" onNavigate={(tab) => setActiveTab(tab)} />
+                    <YamunajiRfdPanel key="Yamunaji" companyEntity="Yamunaji" onNavigate={handleNavClick} />
                   ) : activeTab === 'yj_settings' ? (
                     <CompanySettingsPanel companyEntity="Yamunaji" currentUser={currentUser} />
                   ) : activeTab === 'yj_complaints' ? (
