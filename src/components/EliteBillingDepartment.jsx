@@ -2567,8 +2567,11 @@ export default function EliteBillingDepartment({
           const roundOffPlus = roundOff > 0 ? roundOff : 0;
           const roundOffMinus = roundOff < 0 ? parseFloat(Math.abs(roundOff).toFixed(2)) : 0;
 
-          // TDS Details (Tax Deducted at Source)
-          const rawTdsAmount = Number(t.tdsAmount) || 0;
+          // TDS Details (Tax Deducted at Source) — half-up integer rupee rounding (>= .50 -> +1, < .50 -> drop decimal)
+          const rawTdsVal = Number(t.tdsAmount) || 0;
+          const tdsPaise = Math.round(rawTdsVal * 100);
+          const tdsWhole = Math.floor(tdsPaise / 100);
+          const rawTdsAmount = (tdsPaise - tdsWhole * 100) >= 50 ? tdsWhole + 1 : tdsWhole;
           const rawTdsRate = Number(t.tdsRate) || 0;
           const tdsSection = rawTdsAmount > 0 ? (t.tdsSection || '194C') : (t.enableTds && t.tdsSection ? t.tdsSection : '');
           const netAmount = parseFloat(Math.max(0, roundedTotal - rawTdsAmount).toFixed(2));
@@ -2659,7 +2662,10 @@ export default function EliteBillingDepartment({
           const roundOff = parseFloat((roundedTotal - rawTaxSum).toFixed(2));
           const roundOffPlus = roundOff > 0 ? roundOff : 0;
           const roundOffMinus = roundOff < 0 ? parseFloat(Math.abs(roundOff).toFixed(2)) : 0;
-          const rawTdsAmount = Number(t.tdsAmount) || 0;
+          const rawTdsVal = Number(t.tdsAmount) || 0;
+          const tdsPaise = Math.round(rawTdsVal * 100);
+          const tdsWhole = Math.floor(tdsPaise / 100);
+          const rawTdsAmount = (tdsPaise - tdsWhole * 100) >= 50 ? tdsWhole + 1 : tdsWhole;
           const rawTdsRate = Number(t.tdsRate) || 0;
           const tdsSection = rawTdsAmount > 0 ? (t.tdsSection || '194C') : (t.enableTds && t.tdsSection ? t.tdsSection : '');
           const netAmount = parseFloat(Math.max(0, roundedTotal - rawTdsAmount).toFixed(2));
@@ -3111,8 +3117,11 @@ export default function EliteBillingDepartment({
           const roundOffPlus = roundOff > 0 ? roundOff : 0;
           const roundOffMinus = roundOff < 0 ? parseFloat(Math.abs(roundOff).toFixed(2)) : 0;
 
-          // TDS Details (Tax Deducted at Source)
-          const rawTdsAmount = Number(t.tdsAmount) || 0;
+          // TDS Details (Tax Deducted at Source) — half-up integer rupee rounding (>= .50 -> +1, < .50 -> drop decimal)
+          const rawTdsVal = Number(t.tdsAmount) || 0;
+          const tdsPaise = Math.round(rawTdsVal * 100);
+          const tdsWhole = Math.floor(tdsPaise / 100);
+          const rawTdsAmount = (tdsPaise - tdsWhole * 100) >= 50 ? tdsWhole + 1 : tdsWhole;
           const rawTdsRate = Number(t.tdsRate) || 0;
           const tdsSection = rawTdsAmount > 0 ? (t.tdsSection || '194C') : (t.enableTds && t.tdsSection ? t.tdsSection : '');
           const netAmount = parseFloat(Math.max(0, roundedTotal - rawTdsAmount).toFixed(2));
