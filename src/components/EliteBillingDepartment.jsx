@@ -1954,6 +1954,9 @@ export default function EliteBillingDepartment({
     if (ledgerPreset === 'this_month') {
       startD = new Date(now.getFullYear(), now.getMonth(), 1, 0, 0, 0);
       endD = new Date(now.getFullYear(), now.getMonth() + 1, 0, 23, 59, 59);
+    } else if (ledgerPreset === 'last_month') {
+      startD = new Date(now.getFullYear(), now.getMonth() - 1, 1, 0, 0, 0);
+      endD = new Date(now.getFullYear(), now.getMonth(), 0, 23, 59, 59);
     } else if (ledgerPreset === 'last_quarter') {
       const m = now.getMonth();
       const qStartMonth = Math.floor(m / 3) * 3 - 3;
@@ -11088,6 +11091,7 @@ export default function EliteBillingDepartment({
               <div style={{ display: 'flex', gap: '0.4rem', flexWrap: 'wrap' }}>
                 {[
                   { id: 'this_month', label: 'This Month' },
+                  { id: 'last_month', label: 'Last Month' },
                   { id: 'last_quarter', label: 'Last Quarter' },
                   { id: 'fy_ytd', label: 'Financial Year (YTD)' },
                   { id: 'all_time', label: 'All Time' },
