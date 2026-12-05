@@ -2538,7 +2538,7 @@ export default function EliteBillingDepartment({
         const sortedPartyTransactions = sortVouchersInSeries(ledger.transactions);
 
         const tallyRows = [
-          ['Date', 'Voucher Type', 'Voucher No', 'Party Ledger Name', 'Product / Service', 'Taxable Amount (₹)', 'CGST (₹)', 'SGST (₹)', 'IGST (₹)', 'Round Off (₹)', 'TDS Rate (%)', 'TDS Amount (₹)', 'TDS Section', 'Net Amount (₹)', 'Total Amount (₹)', 'Place of Supply', 'Party GSTIN']
+          ['Date', 'Voucher Type', 'Voucher No', 'Party Ledger Name', 'Product / Service', 'Taxable Amount (₹)', 'CGST (₹)', 'SGST (₹)', 'IGST (₹)', 'Round Off (₹) +', 'Round Off (₹) -', 'TDS Rate (%)', 'TDS Amount (₹)', 'TDS Section', 'Net Amount (₹)', 'Total Amount (₹)', 'Place of Supply', 'Party GSTIN']
         ];
 
         sortedPartyTransactions.forEach(t => {
@@ -2564,6 +2564,8 @@ export default function EliteBillingDepartment({
           // Round Off: decimals >= 0.50 adds the round off, < 0.50 decreases to result in an exact integer total
           const roundedTotal = Math.round(rawTaxSum);
           const roundOff = parseFloat((roundedTotal - rawTaxSum).toFixed(2));
+          const roundOffPlus = roundOff > 0 ? roundOff : 0;
+          const roundOffMinus = roundOff < 0 ? parseFloat(Math.abs(roundOff).toFixed(2)) : 0;
 
           // TDS Details (Tax Deducted at Source)
           const rawTdsAmount = Number(t.tdsAmount) || 0;
@@ -2581,7 +2583,8 @@ export default function EliteBillingDepartment({
             rawCgst,
             rawSgst,
             rawIgst,
-            roundOff,
+            roundOffPlus,
+            roundOffMinus,
             rawTdsRate,
             rawTdsAmount,
             tdsSection || '—',
@@ -2603,7 +2606,8 @@ export default function EliteBillingDepartment({
           { wch: 12 }, // CGST (₹)
           { wch: 12 }, // SGST (₹)
           { wch: 12 }, // IGST (₹)
-          { wch: 14 }, // Round Off (₹)
+          { wch: 15 }, // Round Off (₹) +
+          { wch: 15 }, // Round Off (₹) -
           { wch: 14 }, // TDS Rate (%)
           { wch: 16 }, // TDS Amount (₹)
           { wch: 14 }, // TDS Section
@@ -2623,14 +2627,15 @@ export default function EliteBillingDepartment({
           ['Period:', `${startD ? formatDateDDMMYYYY(startD) : 'Start'} to ${endD ? formatDateDDMMYYYY(endD) : 'Present'}`],
           ['Opening Balance (₹):', Number(ledger.openingBalance) || 0],
           [],
-          ['Date', 'Voucher Type', 'Voucher No', 'Party Ledger Name', 'Party GSTIN', 'Particulars', 'Taxable (₹)', 'CGST (₹)', 'SGST (₹)', 'IGST (₹)', 'Round Off (₹)', 'TDS Rate (%)', 'TDS Amount (₹)', 'TDS Section', 'Net Amount (₹)', 'Total Amount (₹)', 'Debit (₹)', 'Credit (₹)', 'Running Balance (₹)', 'Dr/Cr']
+          ['Date', 'Voucher Type', 'Voucher No', 'Party Ledger Name', 'Party GSTIN', 'Particulars', 'Taxable (₹)', 'CGST (₹)', 'SGST (₹)', 'IGST (₹)', 'Round Off (₹) +', 'Round Off (₹) -', 'TDS Rate (%)', 'TDS Amount (₹)', 'TDS Section', 'Net Amount (₹)', 'Total Amount (₹)', 'Debit (₹)', 'Credit (₹)', 'Running Balance (₹)', 'Dr/Cr']
         ];
 
         let sumTaxable = 0;
         let sumCgst = 0;
         let sumSgst = 0;
         let sumIgst = 0;
-        let sumRoundOff = 0;
+        let sumRoundOffPlus = 0;
+        let sumRoundOffMinus = 0;
         let sumTdsAmount = 0;
         let sumNetAmount = 0;
         let sumTotalAmount = 0;
@@ -2652,12 +2657,15 @@ export default function EliteBillingDepartment({
           }
           const roundedTotal = Math.round(rawTaxSum);
           const roundOff = parseFloat((roundedTotal - rawTaxSum).toFixed(2));
+          const roundOffPlus = roundOff > 0 ? roundOff : 0;
+          const roundOffMinus = roundOff < 0 ? parseFloat(Math.abs(roundOff).toFixed(2)) : 0;
           const rawTdsAmount = Number(t.tdsAmount) || 0;
           const rawTdsRate = Number(t.tdsRate) || 0;
           const tdsSection = rawTdsAmount > 0 ? (t.tdsSection || '194C') : (t.enableTds && t.tdsSection ? t.tdsSection : '');
           const netAmount = parseFloat(Math.max(0, roundedTotal - rawTdsAmount).toFixed(2));
 
-          sumRoundOff += roundOff;
+          sumRoundOffPlus += roundOffPlus;
+          sumRoundOffMinus += roundOffMinus;
           sumTdsAmount += rawTdsAmount;
           sumNetAmount += netAmount;
           sumTotalAmount += roundedTotal;
@@ -2673,7 +2681,8 @@ export default function EliteBillingDepartment({
             Number(t.cgstAmount) || 0,
             Number(t.sgstAmount) || 0,
             Number(t.igstAmount) || 0,
-            roundOff,
+            roundOffPlus,
+            roundOffMinus,
             rawTdsRate,
             rawTdsAmount,
             tdsSection || '—',
@@ -2698,7 +2707,8 @@ export default function EliteBillingDepartment({
           parseFloat(sumCgst.toFixed(2)),
           parseFloat(sumSgst.toFixed(2)),
           parseFloat(sumIgst.toFixed(2)),
-          parseFloat(sumRoundOff.toFixed(2)),
+          parseFloat(sumRoundOffPlus.toFixed(2)),
+          parseFloat(sumRoundOffMinus.toFixed(2)),
           '',
           parseFloat(sumTdsAmount.toFixed(2)),
           '',
@@ -2722,7 +2732,8 @@ export default function EliteBillingDepartment({
           { wch: 12 }, // CGST
           { wch: 12 }, // SGST
           { wch: 12 }, // IGST
-          { wch: 14 }, // Round Off (₹)
+          { wch: 15 }, // Round Off (₹) +
+          { wch: 15 }, // Round Off (₹) -
           { wch: 14 }, // TDS Rate (%)
           { wch: 16 }, // TDS Amount (₹)
           { wch: 14 }, // TDS Section
@@ -3071,7 +3082,7 @@ export default function EliteBillingDepartment({
         });
 
         const tallyRows = [
-          ['Date', 'Voucher Type', 'Voucher No', 'Party Ledger Name', 'Product / Service', 'Taxable Amount (₹)', 'CGST (₹)', 'SGST (₹)', 'IGST (₹)', 'Round Off (₹)', 'TDS Rate (%)', 'TDS Amount (₹)', 'TDS Section', 'Net Amount (₹)', 'Total Amount (₹)', 'Place of Supply', 'Party GSTIN']
+          ['Date', 'Voucher Type', 'Voucher No', 'Party Ledger Name', 'Product / Service', 'Taxable Amount (₹)', 'CGST (₹)', 'SGST (₹)', 'IGST (₹)', 'Round Off (₹) +', 'Round Off (₹) -', 'TDS Rate (%)', 'TDS Amount (₹)', 'TDS Section', 'Net Amount (₹)', 'Total Amount (₹)', 'Place of Supply', 'Party GSTIN']
         ];
 
         allTransactions.forEach(t => {
@@ -3097,6 +3108,8 @@ export default function EliteBillingDepartment({
           // Round Off: decimals >= 0.50 adds the round off, < 0.50 decreases to result in an exact integer total
           const roundedTotal = Math.round(rawTaxSum);
           const roundOff = parseFloat((roundedTotal - rawTaxSum).toFixed(2));
+          const roundOffPlus = roundOff > 0 ? roundOff : 0;
+          const roundOffMinus = roundOff < 0 ? parseFloat(Math.abs(roundOff).toFixed(2)) : 0;
 
           // TDS Details (Tax Deducted at Source)
           const rawTdsAmount = Number(t.tdsAmount) || 0;
@@ -3114,7 +3127,8 @@ export default function EliteBillingDepartment({
             rawCgst,
             rawSgst,
             rawIgst,
-            roundOff,
+            roundOffPlus,
+            roundOffMinus,
             rawTdsRate,
             rawTdsAmount,
             tdsSection || '—',
@@ -3136,7 +3150,8 @@ export default function EliteBillingDepartment({
           { wch: 12 }, // CGST (₹)
           { wch: 12 }, // SGST (₹)
           { wch: 12 }, // IGST (₹)
-          { wch: 14 }, // Round Off (₹)
+          { wch: 15 }, // Round Off (₹) +
+          { wch: 15 }, // Round Off (₹) -
           { wch: 14 }, // TDS Rate (%)
           { wch: 16 }, // TDS Amount (₹)
           { wch: 14 }, // TDS Section
