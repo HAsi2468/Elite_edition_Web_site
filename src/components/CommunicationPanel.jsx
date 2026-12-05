@@ -5825,15 +5825,15 @@ export default function CommunicationPanel({ currentUser, onNavigateTab, initial
   const getActionBadgeStyle = (action) => {
     switch ((action || '').toUpperCase()) {
       case 'CREATE':
-        return { bg: '#dcfce7', color: '#15803d', border: '#86efac' };
+        return { bg: 'rgba(16, 185, 129, 0.16)', color: '#10b981', border: 'rgba(16, 185, 129, 0.35)' };
       case 'UPDATE':
-        return { bg: '#dbeafe', color: '#1d4ed8', border: '#93c5fd' };
+        return { bg: 'rgba(59, 130, 246, 0.16)', color: '#3b82f6', border: 'rgba(59, 130, 246, 0.35)' };
       case 'DELETE':
-        return { bg: '#fee2e2', color: '#b91c1c', border: '#fca5a5' };
+        return { bg: 'rgba(239, 68, 68, 0.16)', color: '#ef4444', border: 'rgba(239, 68, 68, 0.35)' };
       case 'STAGE_CHANGE':
-        return { bg: '#fef3c7', color: '#b45309', border: '#fde68a' };
+        return { bg: 'rgba(245, 158, 11, 0.16)', color: '#f59e0b', border: 'rgba(245, 158, 11, 0.35)' };
       default:
-        return { bg: '#f3f4f6', color: '#4b5563', border: '#e5e7eb' };
+        return { bg: 'rgba(148, 163, 184, 0.18)', color: 'var(--text-primary, #94a3b8)', border: 'rgba(148, 163, 184, 0.35)' };
     }
   };
 
