@@ -341,13 +341,13 @@ export const ALL_KNOWN_ERP_TABS = new Set([
 
 export function getDepartmentForTab(tab) {
   if (!tab) return null;
-  if (tab.startsWith('jobcards')) return 'digital_print';
+  if (tab.startsWith('jobcards') || ['designer_screen', 'designer_module', 'designer', 'expense_dashboard', 'expense_create', 'expenses', 'qa', 'qa_dashboard', 'crm_department', 'crm', 'crm_profiles', 'crm_leads', 'master_ai_agent', 'business_connection', 'complaint_dashboard', 'complaint_create'].includes(tab)) return 'digital_print';
   if (tab === 'raw_materials') {
     const saved = typeof localStorage !== 'undefined' ? (localStorage.getItem('elite_active_dept') || localStorage.getItem('elite_active_department')) : '';
     return saved || 'digital_print';
   }
   if (tab.startsWith('es_') || tab.startsWith('stitching')) return 'stitching';
-  if (tab.startsWith('eo_') || ['inventory', 'catalog', 'returns', 'sales', 'reports', 'unicommerce', 'myntra', 'elite_online'].includes(tab)) return 'elite_online';
+  if (tab.startsWith('eo_') || ['dashboard', 'inventory', 'catalog', 'returns', 'sales', 'reports', 'unicommerce', 'myntra', 'elite_online'].includes(tab)) return 'elite_online';
   if (tab.startsWith('ee_')) return 'elite_edition';
   if (tab.startsWith('ef_')) return 'elite_fabtex';
   if (tab.startsWith('so_')) return 'sobise';
@@ -1889,13 +1889,17 @@ export default function App() {
     // Company Admin (non-Main-Admin): full access strictly within their assigned allowedCompanies
     const routeDept = getDepartmentForTab(activeTab);
     if (isSuperOrAdmin) {
-      if (['communication', 'workspace', 'task_management', 'admin'].includes(activeTab)) return;
-      if (activeTab === 'job_challan' || activeTab === 'raw_materials') {
+      if (['communication', 'workspace', 'task_management', 'tasks', 'task', 'task-manager', 'admin'].includes(activeTab)) return;
+      if (['job_challan', 'raw_materials', 'reconciliation', 'ledger-reconciliation', 'voucher', 'voucher_entry'].includes(activeTab)) {
         if (activeDepartment && isCompanyAllowed(activeDepartment)) return;
         setActiveTab('no-access');
         return;
       }
       if (routeDept && isCompanyAllowed(routeDept)) return;
+      if (activeTab === 'dashboard' && !isCompanyAllowed('elite_online')) {
+        goToDepartmentDashboard();
+        return;
+      }
       setActiveTab('no-access');
       return;
     }
