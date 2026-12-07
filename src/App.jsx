@@ -669,9 +669,12 @@ export default function App() {
 
   // Listen for broadcast session expiration (silent refresh failure / 401 unrecoverable)
   useEffect(() => {
-    const handleExpired = () => {
+    const handleExpired = (e) => {
+      const reason = e?.detail?.reason;
       socketManager.disconnect();
-      api.logout();
+      // Never re-call POST /auth/logout or re-broadcast AUTH_LOGOUT when session already expired
+      // or came from another tab — prevents the infinite cross-tab logout ping-pong storm.
+      api.logout({ skipRemote: true, skipBroadcast: true });
       setIsAuthenticated(false);
       setCurrentUser(null);
       setItems([]);
@@ -1825,12 +1828,14 @@ export default function App() {
     };
   }, []);
 
-  // Auto-request Push Notification permission on site open & register browser Web Push
+  // Auto-request Push Notification permission on site open & register browser Web Push (once per user session)
+  const subscribedPushUserRef = useRef(null);
   useEffect(() => {
-    if (isAuthenticated) {
+    const userId = currentUser?._id || currentUser?.id;
+    if (isAuthenticated && userId && subscribedPushUserRef.current !== String(userId)) {
+      subscribedPushUserRef.current = String(userId);
       const subscribePush = async () => {
         try {
-          const userId = currentUser?._id || currentUser?.id;
           if ('Notification' in window) {
             if (Notification.permission === 'default') {
               const perm = await Notification.requestPermission();
@@ -1847,8 +1852,10 @@ export default function App() {
         }
       };
       subscribePush();
+    } else if (!isAuthenticated) {
+      subscribedPushUserRef.current = null;
     }
-  }, [isAuthenticated, currentUser]);
+  }, [isAuthenticated, currentUser?._id, currentUser?.id]);
 
   // Tab permission validation — STRICT enforcement of company + screen permissions (fixes C-001, C-006, C-010)
   useEffect(() => {
@@ -2009,9 +2016,15 @@ export default function App() {
       fetchData();
       // NO MORE 60s background polling! 100% Real-time Socket.io events across all screens!
 
-      const handleDataRefresh = () => {
+      const RELEVANT_ROOT_SOURCES = new Set(['all', 'inventory', 'catalog', 'dashboard', 'item', 'sale', 'sales', 'stock', 'stock_inward', 'stock_out', 'returns', 'party', 'product']);
+      const handleDataRefresh = (e) => {
         if (activeTabRef.current === 'communication') return;
-        fetchData();
+        const d = e?.detail;
+        const src = typeof d === 'string' ? d : (d?.entity || d?.source);
+        if (src && !RELEVANT_ROOT_SOURCES.has(String(src).toLowerCase())) {
+          return;
+        }
+        fetchData({ silent: true });
       };
       window.addEventListener('elite-data-refresh', handleDataRefresh);
 
@@ -2115,14 +2128,15 @@ export default function App() {
           data.actionTab || 'communication'
         );
       }
-      triggerGlobalDataRefresh();
+      const mod = data?.entity || data?.module;
+      triggerGlobalDataRefresh(mod ? { source: String(mod).toLowerCase(), entity: String(mod).toLowerCase() } : 'activity');
     };
 
     const handleOverdue = (data) => {
       if (data && data.message) {
         triggerPushNotification('🚨 OVERDUE TASK ALERT', data.message, 'warning', 'communication');
       }
-      triggerGlobalDataRefresh();
+      triggerGlobalDataRefresh({ source: 'task', entity: 'task' });
     };
 
     const handleMention = (data) => {
@@ -2153,7 +2167,7 @@ export default function App() {
           triggerPushNotification('⚙️ Job Stage Updated', `Job #${data.jobNo} moved to '${stageName}'`, 'success', 'jobcards_list');
         }
       }
-      triggerGlobalDataRefresh();
+      triggerGlobalDataRefresh({ source: 'jobcards', entity: 'job' });
     };
 
     const handleDataUpdate = (event) => {
@@ -2322,7 +2336,10 @@ export default function App() {
     };
   }, [socket, isAuthenticated, currentUser?._id]);
 
-  const fetchData = async () => {
+  const fetchDataInFlightRef = useRef(null);
+  const fetchDataLastAtRef = useRef(0);
+
+  const fetchData = async (opts = {}) => {
     if (api.isClientUser()) {
       const clientData = api.getClientData();
       if (clientData) {
@@ -2350,55 +2367,72 @@ export default function App() {
       return;
     }
 
+    if (fetchDataInFlightRef.current) {
+      return fetchDataInFlightRef.current;
+    }
+    const now = Date.now();
+    if (opts?.silent && (now - fetchDataLastAtRef.current < 2000)) {
+      return;
+    }
+    fetchDataLastAtRef.current = now;
+
     if (items.length === 0 && catalogItems.length === 0) {
       setLoading(true);
     }
     setError('');
-    try {
-      // Load product catalog if navigating to inventory/catalog screens or if catalog is not yet loaded
-      const isCatalogNeeded = activeTabRef.current === 'inventory' || activeTabRef.current === 'catalog' || catalogItems.length === 0;
 
-      // Run requests in parallel with pagination limits to prevent 504 timeouts
-      const [inventoryResult, catalogResult, salesResult, partiesResult, userResult] = await Promise.allSettled([
-        api.getInventory(),
-        isCatalogNeeded ? api.getProductsCatalog({ limit: 10000 }) : Promise.resolve([]),
-        api.getSales({ limit: 50 }),
-        api.getParties({ limit: 50 }),
-        api.refreshCurrentUser(),
-      ]);
+    const runFetch = (async () => {
+      try {
+        // Load product catalog if navigating to inventory/catalog screens or if catalog is not yet loaded
+        const isCatalogNeeded = activeTabRef.current === 'inventory' || activeTabRef.current === 'catalog' || catalogItems.length === 0;
+        const shouldRefreshUser = !currentUser;
 
-      if (userResult.status === 'fulfilled' && userResult.value) {
-        setCurrentUser(userResult.value);
-      }
+        // Run requests in parallel with pagination limits to prevent 504 timeouts
+        const [inventoryResult, catalogResult, salesResult, partiesResult, userResult] = await Promise.allSettled([
+          api.getInventory(),
+          isCatalogNeeded ? api.getProductsCatalog({ limit: 10000 }) : Promise.resolve([]),
+          api.getSales({ limit: 50 }),
+          api.getParties({ limit: 50 }),
+          shouldRefreshUser ? api.refreshCurrentUser() : Promise.resolve(null),
+        ]);
 
-      if (inventoryResult.status === 'fulfilled') {
-        setItems(inventoryResult.value || []);
-      }
-      if (catalogResult.status === 'fulfilled' && isCatalogNeeded) {
-        setCatalogItems(catalogResult.value || []);
-      } else if (!isCatalogNeeded) {
-        // Keep existing catalog items if already loaded
-      } else {
-        console.warn('Failed to fetch product catalog:', catalogResult.reason);
-      }
-      if (salesResult.status === 'fulfilled' && salesResult.value?.data) {
-        setSales(salesResult.value.data);
-        setSalesSummary(salesResult.value.summary || salesResult.value.meta?.summary || null);
-      }
-      if (partiesResult.status === 'fulfilled' && partiesResult.value) {
-        setParties(partiesResult.value);
-      }
+        if (userResult.status === 'fulfilled' && userResult.value) {
+          setCurrentUser(userResult.value);
+        }
 
-      // Surface critical errors (inventory or sales failed)
-      const criticalFail = [inventoryResult, salesResult].find(r => r.status === 'rejected');
-      if (criticalFail) {
-        setError(criticalFail.reason?.message || 'Some data failed to load.');
+        if (inventoryResult.status === 'fulfilled') {
+          setItems(inventoryResult.value || []);
+        }
+        if (catalogResult.status === 'fulfilled' && isCatalogNeeded) {
+          setCatalogItems(catalogResult.value || []);
+        } else if (!isCatalogNeeded) {
+          // Keep existing catalog items if already loaded
+        } else {
+          console.warn('Failed to fetch product catalog:', catalogResult.reason);
+        }
+        if (salesResult.status === 'fulfilled' && salesResult.value?.data) {
+          setSales(salesResult.value.data);
+          setSalesSummary(salesResult.value.summary || salesResult.value.meta?.summary || null);
+        }
+        if (partiesResult.status === 'fulfilled' && partiesResult.value) {
+          setParties(partiesResult.value);
+        }
+
+        // Surface critical errors (inventory or sales failed)
+        const criticalFail = [inventoryResult, salesResult].find(r => r.status === 'rejected');
+        if (criticalFail) {
+          setError(criticalFail.reason?.message || 'Some data failed to load.');
+        }
+      } catch (err) {
+        setError(err.message || 'Failed to fetch dashboard analytics.');
+      } finally {
+        fetchDataInFlightRef.current = null;
+        setLoading(false);
       }
-    } catch (err) {
-      setError(err.message || 'Failed to fetch dashboard analytics.');
-    } finally {
-      setLoading(false);
-    }
+    })();
+
+    fetchDataInFlightRef.current = runFetch;
+    return runFetch;
   };
 
   const handleLoginSuccess = () => {

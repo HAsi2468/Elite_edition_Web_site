@@ -363,7 +363,12 @@ export default function EliteBillingDepartment({
       } catch (err) { }
     };
     fetchPurchaseTypes();
-    const onRefresh = () => fetchPurchaseTypes();
+    const onRefresh = (e) => {
+      const d = e?.detail;
+      const src = typeof d === 'string' ? d : (d?.entity || d?.source);
+      if (src && !['all', 'settings', 'billing'].includes(String(src).toLowerCase())) return;
+      fetchPurchaseTypes();
+    };
     window.addEventListener('elite-data-refresh', onRefresh);
     return () => {
       isMounted = false;
@@ -4024,7 +4029,11 @@ export default function EliteBillingDepartment({
   }, [debouncedSearch, statusFilter, companyEntity]);
 
   useEffect(() => {
-    const handleBillingDataRefresh = () => {
+    const BILLING_ENTITIES = new Set(['all', 'billing', 'invoice', 'purchase', 'expense', 'payment', 'vendor', 'customer', 'voucher', 'challan', 'party']);
+    const handleBillingDataRefresh = (e) => {
+      const d = e?.detail;
+      const src = typeof d === 'string' ? d : (d?.entity || d?.source);
+      if (src && !BILLING_ENTITIES.has(String(src).toLowerCase())) return;
       fetchInvoicesAndStats(true);
     };
     window.addEventListener('elite-data-refresh', handleBillingDataRefresh);

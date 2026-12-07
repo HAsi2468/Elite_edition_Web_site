@@ -5713,10 +5713,14 @@ export default function CommunicationPanel({ currentUser, onNavigateTab, initial
     }
   };
 
+  const lastLoadedCommUserRef = useRef(String(currentUser?._id || currentUser?.id || ''));
   useEffect(() => {
+    const uid = String(currentUser?._id || currentUser?.id || '');
+    if (!uid || lastLoadedCommUserRef.current === uid) return;
+    lastLoadedCommUserRef.current = uid;
     fetchGroups(true);
     fetchUsersForDMList();
-  }, [currentUser]);
+  }, [currentUser?._id, currentUser?.id]);
 
   const fetchUsersForDMList = async () => {
     try {
