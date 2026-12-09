@@ -570,48 +570,41 @@ export default function AdminChangeApprovalQueue({ onCountChange, companyEntity 
         </div>
 
         {/* Middle: Module Dropdown & Search */}
-        <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center', flexWrap: 'wrap', flex: '1 1 auto', maxWidth: '520px' }}>
-          <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center', flexWrap: 'wrap', flex: '1 1 auto' }}>
-            {/* Module filter */}
-            <select
-              className="erp-filter-select"
-              aria-label="Filter approval requests by module"
-              value={moduleFilter}
-              onChange={(e) => { setModuleFilter(e.target.value); setPage(1); }}
-              style={{
-                padding: '0.45rem 0.65rem',
-                borderRadius: '6px',
-                fontSize: '0.78rem',
-                fontWeight: 700,
-                background: 'rgba(15, 23, 42, 0.85)',
-                border: '1px solid var(--border-color)',
-                color: '#f8fafc'
+        <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center', flexWrap: 'wrap', flex: '1 1 auto' }}>
+          {/* Module filter */}
+          <select
+            className="erp-filter-select"
+            aria-label="Filter approval requests by module"
+            value={moduleFilter}
+            onChange={(e) => { setModuleFilter(e.target.value); setPage(1); }}
+            style={{
+              fontWeight: 700,
               backgroundColor: 'var(--bg-input, rgba(15, 23, 42, 0.85))',
-                borderColor: 'var(--border-color)',
-                color: 'var(--text-primary, #f8fafc)'
-              }}
-            >
-              {moduleOptions.map(m => (
-                <option key={m} value={m}>
-                  {m === 'ALL' ? 'All Modules' : m}
-                </option>
-              ))}
-            </select>
+              borderColor: 'var(--border-color)',
+              color: 'var(--text-primary, #f8fafc)'
+            }}
+          >
+            {moduleOptions.map(m => (
+              <option key={m} value={m}>
+                {m === 'ALL' ? 'All Modules' : m}
+              </option>
+            ))}
+          </select>
 
-            {(moduleFilter !== 'ALL' || search.trim()) && (
-              <button
-                type="button"
-                className="erp-filter-clear-btn"
-                onClick={() => {
-                  setModuleFilter('ALL');
-                  setSearch('');
-                  setPage(1);
-                }}
-                title="Reset module and search filters"
-              >
-                <span>Reset</span>
-              </button>
-            )}
+          {(moduleFilter !== 'ALL' || search.trim()) && (
+            <button
+              type="button"
+              className="erp-filter-clear-btn"
+              onClick={() => {
+                setModuleFilter('ALL');
+                setSearch('');
+                setPage(1);
+              }}
+              title="Reset module and search filters"
+            >
+              <span>Reset</span>
+            </button>
+          )}
 
             {/* Search box */}
             <div style={{ position: 'relative', flex: '1 1 auto', minWidth: '180px' }}>

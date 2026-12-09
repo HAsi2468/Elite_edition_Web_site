@@ -1021,7 +1021,6 @@ export default function JobChallanPanel({ companyId = 'stitching', currentUser =
           aria-label="Filter by party"
           value={partyFilter}
           onChange={(e) => setPartyFilter(e.target.value)}
-          style={{ maxWidth: '210px' }}
         >
           <option value="ALL">All Parties</option>
           {partyFilterOptions.map((p) => (
