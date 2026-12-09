@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { api } from '../services/api';
-import { Search, RefreshCw, Save, Check, Clipboard, ChevronLeft, ChevronRight, ChevronDown, ChevronUp, Download, Zap } from 'lucide-react';
+import { Search, RefreshCw, Save, Check, Clipboard, ChevronLeft, ChevronRight, ChevronDown, ChevronUp, Download, Zap, X } from 'lucide-react';
 import JobCardTooltip from './JobCardTooltip';
 import DateRangePicker, { getDatePresetRange } from './DateRangePicker';
 import InfiniteScrollPagination from './InfiniteScrollPagination';
@@ -765,16 +765,15 @@ export default function JobCardTracking({ onPreview }) {
       </div>
 
       {/* Filter panel */}
-      <div className="glass-panel" style={{ padding: '1rem 1.25rem' }}>
-        <div style={{ display: 'flex', gap: '0.8rem', alignItems: 'center', flexWrap: 'wrap' }}>
-          <div style={{ position: 'relative', flex: '1 1 200px' }}>
-            <Search size={14} style={{ position: 'absolute', left: 10, top: '50%', transform: 'translateY(-50%)', color: 'var(--text-muted)' }} />
+      <div className="erp-filter-bar glass-panel" style={{ padding: '0.85rem 1.15rem' }}>
+          <div className="erp-filter-search" style={{ flex: '1 1 200px' }}>
+            <Search size={14} aria-hidden="true" style={{ position: 'absolute', left: 10, top: '50%', transform: 'translateY(-50%)', color: 'var(--text-muted)' }} />
             <input
               type="text"
+              aria-label="Search Job No, Party, or Bill No"
               value={search}
               onChange={e => { setSearch(e.target.value); setPage(1); }}
               placeholder="Search Job No, Party, Bill No..."
-              style={{ paddingLeft: 32, width: '100%', fontSize: '0.85rem' }}
             />
           </div>
           
@@ -792,21 +791,18 @@ export default function JobCardTracking({ onPreview }) {
               setCustomDateStart(s);
               setCustomDateEnd(e);
             }}
+            buttonStyle={{ minHeight: '38px' }}
           />
 
           {/* Print Status Filter */}
           <select
+            className="erp-filter-select"
+            aria-label="Filter by print status"
             value={printStatusFilter}
             onChange={e => { setPrintStatusFilter(e.target.value); setPage(1); }}
             style={{
-              padding: '0.45rem 0.75rem',
-              fontSize: '0.82rem',
               fontWeight: 800,
-              borderRadius: '8px',
-              border: '1px solid #cbd5e1',
-              background: '#ffffff',
-              color: printStatusFilter === 'Printing Done' ? '#059669' : printStatusFilter === 'Printing Pending' ? '#d97706' : '#0f172a',
-              cursor: 'pointer'
+              color: printStatusFilter === 'Printing Done' ? '#059669' : printStatusFilter === 'Printing Pending' ? '#d97706' : 'var(--text-primary)',
             }}
           >
             <option value="All">Print: All</option>
@@ -816,17 +812,13 @@ export default function JobCardTracking({ onPreview }) {
 
           {/* Fusing Status Filter */}
           <select
+            className="erp-filter-select"
+            aria-label="Filter by fusing status"
             value={fusingStatusFilter}
             onChange={e => { setFusingStatusFilter(e.target.value); setPage(1); }}
             style={{
-              padding: '0.45rem 0.75rem',
-              fontSize: '0.82rem',
               fontWeight: 800,
-              borderRadius: '8px',
-              border: '1px solid #cbd5e1',
-              background: '#ffffff',
-              color: fusingStatusFilter === 'Fusing Done' ? '#059669' : fusingStatusFilter === 'Fusing Pending' ? '#d97706' : '#0f172a',
-              cursor: 'pointer'
+              color: fusingStatusFilter === 'Fusing Done' ? '#059669' : fusingStatusFilter === 'Fusing Pending' ? '#d97706' : 'var(--text-primary)',
             }}
           >
             <option value="All">Fusing: All</option>
@@ -836,23 +828,37 @@ export default function JobCardTracking({ onPreview }) {
 
           {/* Delivery Status Filter */}
           <select
+            className="erp-filter-select"
+            aria-label="Filter by delivery status"
             value={deliveryStatusFilter}
             onChange={e => { setDeliveryStatusFilter(e.target.value); setPage(1); }}
             style={{
-              padding: '0.45rem 0.75rem',
-              fontSize: '0.82rem',
               fontWeight: 800,
-              borderRadius: '8px',
-              border: '1px solid #cbd5e1',
-              background: '#ffffff',
-              color: deliveryStatusFilter === 'Delivery Done' ? '#059669' : deliveryStatusFilter === 'Delivery Pending' ? '#d97706' : '#0f172a',
-              cursor: 'pointer'
+              color: deliveryStatusFilter === 'Delivery Done' ? '#059669' : deliveryStatusFilter === 'Delivery Pending' ? '#d97706' : 'var(--text-primary)',
             }}
           >
             <option value="All">Delivery: All</option>
             <option value="Delivery Done">Delivery: DD</option>
             <option value="Delivery Pending">Delivery: DP</option>
           </select>
+
+          {(search || printStatusFilter !== 'All' || fusingStatusFilter !== 'All' || deliveryStatusFilter !== 'All') && (
+            <button
+              type="button"
+              className="erp-filter-clear-btn"
+              onClick={() => {
+                setSearch('');
+                setPrintStatusFilter('All');
+                setFusingStatusFilter('All');
+                setDeliveryStatusFilter('All');
+                setPage(1);
+              }}
+              title="Reset search and status filters"
+            >
+              <X size={13} />
+              <span>Clear</span>
+            </button>
+          )}
 
           {/* Sync Fusing from Delivery Button */}
           {isAdmin && (
@@ -917,7 +923,6 @@ export default function JobCardTracking({ onPreview }) {
             <Download size={15} />
             <span>Download PDF Report</span>
           </button>
-        </div>
       </div>
 
       {error && (
