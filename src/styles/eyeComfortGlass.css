@@ -169,3 +169,91 @@ table td .btn-icon {
     gap: 6px !important;
   }
 }
+
+/* 7. UI/UX Pro Max Enterprise Accessibility, Focus, Pointer & Contrast Layer */
+html {
+  scroll-padding-top: 76px;
+  scroll-padding-bottom: 24px;
+}
+
+.erp-skip-link {
+  position: fixed;
+  top: -100px;
+  left: 16px;
+  z-index: 2147483645;
+  padding: 10px 16px;
+  border-radius: 10px;
+  background: #0f172a;
+  color: #ffffff;
+  border: 2px solid #38bdf8;
+  font-size: 0.85rem;
+  font-weight: 700;
+  text-decoration: none;
+  box-shadow: 0 12px 30px rgba(2, 6, 23, 0.55);
+  transition: top 120ms ease;
+}
+
+body.light-theme-active .erp-skip-link {
+  background: #0f172a;
+  color: #ffffff;
+  border-color: #2563eb;
+}
+
+.erp-skip-link:focus,
+.erp-skip-link:focus-visible {
+  top: 12px;
+  outline: none;
+}
+
+button:not(:disabled),
+a[href],
+select:not(:disabled),
+summary,
+[role="button"]:not([aria-disabled="true"]),
+input[type="checkbox"]:not(:disabled),
+input[type="radio"]:not(:disabled) {
+  cursor: pointer;
+}
+
+button:disabled,
+input:disabled,
+select:disabled,
+textarea:disabled,
+[aria-disabled="true"] {
+  cursor: not-allowed;
+}
+
+body.glass-theme-active :is(button, a[href], input, select, textarea, summary, [role="button"], [tabindex]:not([tabindex="-1"])):focus-visible {
+  outline: 2px solid #38bdf8 !important;
+  outline-offset: 2px;
+}
+
+body.light-theme-active :is(button, a[href], input, select, textarea, summary, [role="button"], [tabindex]:not([tabindex="-1"])):focus-visible {
+  outline: 2px solid #2563eb !important;
+  outline-offset: 2px;
+}
+
+.glass-calc-card,
+.glass-calc-value,
+.glass-calc-sub {
+  font-variant-numeric: tabular-nums;
+}
+
+body.light-theme-active .glass-calc-value {
+  color: var(--text-primary, #0f172a);
+}
+
+body.light-theme-active .glass-calc-sub {
+  color: var(--text-muted, #475569);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
+  }
+}
