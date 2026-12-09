@@ -70,7 +70,7 @@ export default function Login({ onLoginSuccess, onSwitchToClient }) {
   };
 
   return (
-    <div style={styles.container}>
+    <main style={styles.container}>
       <div style={styles.card}>
         <div style={styles.header}>
           <div style={styles.logoCapsule} className="glass-logo-badge">
@@ -264,7 +264,7 @@ export default function Login({ onLoginSuccess, onSwitchToClient }) {
           </button>
         </div>
       </div>
-    </div>
+    </main>
   );
 }
 
@@ -350,8 +350,8 @@ const styles = {
     fontSize: '0.75rem',
     fontWeight: '700',
     cursor: 'pointer',
-    padding: '2px 6px',
-    minHeight: '28px',
+    padding: '6px 10px',
+    minHeight: '36px',
     display: 'inline-flex',
     alignItems: 'center',
     gap: '4px',

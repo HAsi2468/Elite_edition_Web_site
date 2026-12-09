@@ -257,3 +257,54 @@ body.light-theme-active .glass-calc-sub {
     scroll-behavior: auto !important;
   }
 }
+
+/* 8. WCAG AA Contrast (.btn-primary #2563eb = 5.17:1) + EnterpriseDataGrid & Mobile Modal Fixes */
+.btn-primary {
+  background: #2563eb !important;
+  border-color: #2563eb !important;
+  color: #ffffff !important;
+}
+
+.btn-primary:hover:not(:disabled),
+.btn-primary:active:not(:disabled) {
+  background: #1d4ed8 !important;
+  border-color: #1d4ed8 !important;
+}
+
+body.glass-theme-active .erp-grid-title {
+  color: var(--text-primary, #f8fafc) !important;
+}
+
+body.glass-theme-active .erp-grid-subtitle {
+  color: var(--text-muted, #94a3b8) !important;
+}
+
+body.glass-theme-active .erp-grid-search-input {
+  background: var(--bg-input, rgba(15, 23, 42, 0.85)) !important;
+  color: var(--text-primary, #f8fafc) !important;
+  border-color: var(--border-color, rgba(148, 163, 184, 0.28)) !important;
+}
+
+body.glass-theme-active .erp-grid-inspect-btn {
+  background: var(--bg-subtle, rgba(30, 41, 59, 0.85)) !important;
+  border-color: var(--border-color, rgba(148, 163, 184, 0.28)) !important;
+  color: var(--text-primary, #f8fafc) !important;
+}
+
+body.light-theme-active .erp-table th,
+body.light-theme-active .erp-table td,
+body.light-theme-active .erp-table thead th {
+  background: var(--bg-card, #ffffff) !important;
+  color: var(--text-primary, #0f172a) !important;
+}
+
+@media (max-width: 640px) {
+  .glass-panel[style*="width: 500px"],
+  .glass-panel[style*="width: 440px"],
+  .glass-panel[style*="width: 400px"],
+  .glass-panel[style*="width: 380px"],
+  div[role="dialog"] {
+    max-width: calc(100vw - 24px) !important;
+    box-sizing: border-box !important;
+  }
+}

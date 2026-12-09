@@ -517,12 +517,14 @@ export default function App() {
 
   useEffect(() => {
     let isMounted = true;
-    api.getSystemLockStatus().then((res) => {
-      if (isMounted && res) {
-        setIsSystemLocked(Boolean(res.isSystemLocked));
-        setSystemLockData(res);
-      }
-    }).catch(() => { });
+    if (isAuthenticated) {
+      api.getSystemLockStatus().then((res) => {
+        if (isMounted && res) {
+          setIsSystemLocked(Boolean(res.isSystemLocked));
+          setSystemLockData(res);
+        }
+      }).catch(() => { });
+    }
 
     const unsubSocket = socketManager.onSystemLockChange((payload) => {
       if (isMounted && payload) {
@@ -544,7 +546,7 @@ export default function App() {
       unsubSocket();
       window.removeEventListener('elite-system-lock-status', handleLockEvent);
     };
-  }, []);
+  }, [isAuthenticated]);
 
   const handleQuickAdminUnlock = async () => {
     if (!window.confirm('🔓 Unlock ERP system for all non-admin users now?')) return;
@@ -1343,6 +1345,16 @@ export default function App() {
 
   // Preserve activeTab and activeDepartment across hard refreshes and browser history
   useEffect(() => {
+    if (!isAuthenticated) {
+      if (typeof document !== 'undefined') {
+        const hash = String(window.location.hash || '').toLowerCase();
+        document.title = hash.includes('client')
+          ? 'Client Login · Elite Edition ERP'
+          : 'Sign In · Elite Edition ERP';
+      }
+      return;
+    }
+
     if (activeTab) {
       if (activeTab !== 'not-found' && activeTab !== 'no-access') {
         localStorage.setItem('elite_active_tab', activeTab);
@@ -1363,7 +1375,7 @@ export default function App() {
         document.title = `${unreadPrefix}${titleLabel} · Elite Edition ERP`;
       }
     }
-  }, [activeTab, chatUnreadCount]);
+  }, [isAuthenticated, activeTab, chatUnreadCount]);
 
   useEffect(() => {
     if (activeDepartment) {
