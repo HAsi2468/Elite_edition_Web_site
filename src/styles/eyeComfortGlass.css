@@ -377,6 +377,9 @@ body .erp-filter-search input {
   font-size: 0.8rem;
   font-weight: 600;
   flex: 0 1 auto;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   cursor: pointer;
 }
 
@@ -424,8 +427,8 @@ body .erp-filter-search input {
 }
 
 /* Auto-size any <select> placed directly inside a horizontal/wrapping flex toolbar */
-:is(.erp-filter-bar, .glass-filter-bar, .phoenix-filters-bar, div[style*="flexWrap"], div[style*="flex-wrap"]) > select,
-.erp-filter-group > select {
+:is(.erp-filter-bar, .glass-filter-bar, .phoenix-filters-bar, div[style*="flexWrap"], div[style*="flex-wrap"]) > select:not(.erp-filter-select),
+.erp-filter-group > select:not(.erp-filter-select) {
   width: auto !important;
   min-width: 108px;
   max-width: 100%;
@@ -468,6 +471,7 @@ body.glass-theme-active select:not(.printable-area *) {
   :is(.erp-filter-bar, .glass-filter-bar, .phoenix-filters-bar, div[style*="flexWrap"], div[style*="flex-wrap"]) > select {
     flex: 1 1 140px;
     min-width: 0;
+    max-width: 100%;
   }
 
   .erp-filter-group > select {
