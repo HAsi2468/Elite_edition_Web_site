@@ -1514,7 +1514,7 @@ export default function DigitalPrintOperationsDashboard({ onNavigateDepartment }
           </div>
 
           {/* Shift split boxes */}
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.75rem', marginBottom: '1rem' }}>
+          <div className="responsive-form-grid" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.75rem', marginBottom: '1rem' }}>
             {['Morning', 'Night'].map(sName => {
               const sObj = printing.shiftBreakdown?.find(s => s.shift.toLowerCase() === sName.toLowerCase()) || { meters: 0, jobsCount: 0 };
               return (
@@ -1799,7 +1799,7 @@ export default function DigitalPrintOperationsDashboard({ onNavigateDepartment }
               </button>
             )}
           </div>
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.75rem' }}>
+          <div className="responsive-form-grid" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.75rem' }}>
             <div style={{ background: 'rgba(16, 185, 129, 0.12)', padding: '0.85rem', borderRadius: '8px', border: '1px solid rgba(16, 185, 129, 0.32)' }}>
               <div style={{ fontSize: '0.74rem', fontWeight: 800, color: '#34d399' }}>📥 Fabric Inward Today</div>
               <div style={{ fontSize: '1.35rem', fontWeight: 900, color: '#ffffff', marginTop: '2px' }}>
@@ -1841,7 +1841,7 @@ export default function DigitalPrintOperationsDashboard({ onNavigateDepartment }
               </button>
             )}
           </div>
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.75rem' }}>
+          <div className="responsive-form-grid" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.75rem' }}>
             <div style={{ background: 'rgba(239, 68, 68, 0.12)', padding: '0.85rem', borderRadius: '12px', border: '1px solid rgba(239, 68, 68, 0.32)' }}>
               <div style={{ fontSize: '0.74rem', fontWeight: 800, color: '#f87171' }}>⚠️ Open Complaints</div>
               <div style={{ fontSize: '1.35rem', fontWeight: 900, color: '#ffffff', marginTop: '2px' }}>
@@ -1885,7 +1885,7 @@ export default function DigitalPrintOperationsDashboard({ onNavigateDepartment }
               )}
             </div>
           </div>
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.75rem', marginBottom: '0.85rem' }}>
+          <div className="responsive-form-grid" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.75rem', marginBottom: '0.85rem' }}>
             <div style={{ background: 'rgba(239, 68, 68, 0.12)', padding: '0.85rem', borderRadius: '8px', border: '1px solid rgba(239, 68, 68, 0.3)' }}>
               <div style={{ fontSize: '0.72rem', fontWeight: 800, color: '#f87171' }}>💸 Today Expenses</div>
               <div style={{ fontSize: '1.35rem', fontWeight: 900, color: '#ffffff', marginTop: '2px' }}>

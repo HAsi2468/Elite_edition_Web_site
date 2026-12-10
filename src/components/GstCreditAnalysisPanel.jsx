@@ -1662,7 +1662,7 @@ export default function GstCreditAnalysisPanel({
                 </div>
               </div>
 
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.75rem' }}>
+              <div className="responsive-form-grid" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.75rem' }}>
                 <div style={{ background: '#f0fdf4', border: '1px solid #bbf7d0', borderRadius: '8px', padding: '0.75rem' }}>
                   <div style={{ fontSize: '0.72rem', fontWeight: 800, color: '#15803d', textTransform: 'uppercase' }}>TDS CUT BY CUSTOMERS</div>
                   <div style={{ fontSize: '1.15rem', fontWeight: 900, color: '#14532d', marginTop: '0.2rem', fontVariantNumeric: 'tabular-nums' }}>

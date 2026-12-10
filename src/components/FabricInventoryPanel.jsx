@@ -5759,7 +5759,7 @@ export default function FabricInventoryPanel({ department, onNavigateToBilling, 
             </div>
 
             {/* Details Grid - White & Blue */}
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.85rem', fontSize: '0.85rem', marginBottom: '1.25rem', background: '#f8fafc', padding: '1.1rem', borderRadius: '12px', border: '1px solid #e2e8f0' }}>
+            <div className="responsive-form-grid" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.85rem', fontSize: '0.85rem', marginBottom: '1.25rem', background: '#f8fafc', padding: '1.1rem', borderRadius: '12px', border: '1px solid #e2e8f0' }}>
               <div><span style={{ color: '#64748b', fontWeight: 600 }}>Billed To:</span> <strong style={{ color: '#2563eb', fontWeight: 800 }}>{viewChallanModal.billTo || viewChallanModal.partyName || '—'}</strong></div>
               <div><span style={{ color: '#64748b', fontWeight: 600 }}>Party / Delivery:</span> <strong style={{ color: '#0f172a', fontWeight: 700 }}>{viewChallanModal.partyName || '—'}</strong></div>
               <div><span style={{ color: '#64748b', fontWeight: 600 }}>Job No:</span> <strong style={{ color: '#1d4ed8', fontWeight: 800 }}>#{viewChallanModal.jobNo || '—'}</strong></div>
@@ -7733,7 +7733,7 @@ export default function FabricInventoryPanel({ department, onNavigateToBilling, 
                     </button>
                   ))}
                 </div>
-                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.75rem' }}>
+                <div className="responsive-form-grid" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.75rem' }}>
                   <div>
                     <label style={{ display: 'block', fontSize: '0.74rem', fontWeight: 700, color: '#94a3b8', marginBottom: '0.25rem' }}>Date Start</label>
                     <input
@@ -7951,7 +7951,7 @@ export default function FabricInventoryPanel({ department, onNavigateToBilling, 
             {/* Form Body */}
             <form onSubmit={handleTransferSubmit} style={{ padding: '1.5rem', display: 'flex', flexDirection: 'column', gap: '1.1rem', background: 'transparent' }}>
               {/* Date & Fabric Quality */}
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1.2fr', gap: '1rem' }}>
+              <div className="responsive-form-grid" style={{ display: 'grid', gridTemplateColumns: '1fr 1.2fr', gap: '1rem' }}>
                 <div>
                   <label style={{ display: 'block', fontSize: '0.76rem', fontWeight: 700, color: '#94a3b8', textTransform: 'uppercase', marginBottom: '0.35rem' }}>
                     Date
@@ -8002,7 +8002,7 @@ export default function FabricInventoryPanel({ department, onNavigateToBilling, 
               </div>
 
               {/* Source Lot and Destination Lot */}
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem' }}>
+              <div className="responsive-form-grid" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem' }}>
                 <div>
                   <label style={{
                     display: 'flex', alignItems: 'center', justifyContent: 'space-between',

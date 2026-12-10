@@ -2059,7 +2059,7 @@ export default function JobPrintingLog() {
                   </div>
 
                   {/* Output KPIs */}
-                  <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.6rem', background: 'rgba(255,255,255,0.03)', padding: '0.75rem', borderRadius: '8px' }}>
+                  <div className="responsive-form-grid" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.6rem', background: 'rgba(255,255,255,0.03)', padding: '0.75rem', borderRadius: '8px' }}>
                     <div>
                       <div style={{ fontSize: '0.68rem', color: 'var(--text-muted)', textTransform: 'uppercase', fontWeight: 700 }}>Today Output</div>
                       <div style={{ fontSize: '1.15rem', fontWeight: 900, color: isActiveToday ? '#10b981' : 'var(--text-muted)', marginTop: 2 }}>
@@ -3033,7 +3033,7 @@ export default function JobPrintingLog() {
                       </div>
 
                       {/* Card Details: Machine, Pass, Meters, Operator */}
-                      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.5rem', background: 'rgba(0,0,0,0.1)', padding: '0.5rem', borderRadius: '6px', fontSize: '0.8rem' }}>
+                      <div className="responsive-form-grid" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.5rem', background: 'rgba(0,0,0,0.1)', padding: '0.5rem', borderRadius: '6px', fontSize: '0.8rem' }}>
                         <div>
                           <div style={{ fontSize: '0.65rem', color: 'var(--text-muted)', textTransform: 'uppercase' }}>Machine / Pass</div>
                           <div style={{ fontWeight: 700, color: 'var(--text-primary)' }}>{log.machineName} <span style={{ fontSize: '0.7rem', color: 'var(--text-muted)' }}>({log.pass})</span></div>
@@ -4300,7 +4300,7 @@ export default function JobPrintingLog() {
                   ))}
                 </div>
 
-                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.85rem' }}>
+                <div className="responsive-form-grid" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.85rem' }}>
                   <div>
                     <label style={{ ...labelStyle, fontSize: '0.72rem', fontWeight: 800, color: '#38bdf8' }}>FROM DATE <span style={{ color: '#ef4444' }}>*</span></label>
                     <input
@@ -4953,7 +4953,7 @@ export default function JobPrintingLog() {
             <form onSubmit={handleSaveRawMaterialUsage} style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem', padding: '0.9rem 1.1rem 1rem' }}>
 
               {/* ── INFO BAR: Date / Shift / Start / Stop / Operator ── */}
-              <div style={{
+              <div className="responsive-form-grid" style={{
                 display: 'grid',
                 gridTemplateColumns: '1fr 1.15fr 0.85fr 0.85fr 1.1fr',
                 gap: '0.6rem',
@@ -5002,7 +5002,7 @@ export default function JobPrintingLog() {
               </div>
 
               {/* ── SPLIT COLUMNS: LEFT = INWARD | RIGHT = OUTWARD ── */}
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.75rem' }}>
+              <div className="responsive-form-grid" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.75rem' }}>
 
                 {/* ════ LEFT: INWARD ════ */}
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
@@ -5407,7 +5407,7 @@ export default function JobPrintingLog() {
 
             <form onSubmit={handleSaveEditModal} style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
               {/* Row 1: Date, Shift, Pass */}
-              <div style={{ display: 'grid', gridTemplateColumns: '1.2fr 1fr 1fr', gap: '0.75rem' }}>
+              <div className="responsive-form-grid" style={{ display: 'grid', gridTemplateColumns: '1.2fr 1fr 1fr', gap: '0.75rem' }}>
                 <div>
                   <label style={labelStyle}>DATE <span style={{ color: '#ef4444' }}>*</span></label>
                   <input
@@ -5445,7 +5445,7 @@ export default function JobPrintingLog() {
               </div>
 
               {/* Row 2: Job Card No, Machine, Meters Printed */}
-              <div style={{ display: 'grid', gridTemplateColumns: '1.1fr 1.1fr 1.2fr', gap: '0.75rem' }}>
+              <div className="responsive-form-grid" style={{ display: 'grid', gridTemplateColumns: '1.1fr 1.1fr 1.2fr', gap: '0.75rem' }}>
                 <div>
                   <label style={labelStyle}>JOB CARD NO. <span style={{ color: '#ef4444' }}>*</span></label>
                   <input
@@ -5499,7 +5499,7 @@ export default function JobPrintingLog() {
               </div>
 
               {/* Row 3: Operator Name & Remarks */}
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1.5fr', gap: '0.75rem' }}>
+              <div className="responsive-form-grid" style={{ display: 'grid', gridTemplateColumns: '1fr 1.5fr', gap: '0.75rem' }}>
                 <div>
                   <label style={labelStyle}>OPERATOR NAME</label>
                   <input

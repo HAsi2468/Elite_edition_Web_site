@@ -59,6 +59,16 @@ export default function versionPlugin() {
       const distDir = path.resolve(__dirname, 'dist');
       if (fs.existsSync(distDir)) {
         fs.writeFileSync(path.join(distDir, 'version.json'), JSON.stringify(versionData, null, 2));
+        // Stamp dist/sw.js with the current build version so mobile PWAs immediately detect & clean old caches
+        const distSwPath = path.join(distDir, 'sw.js');
+        if (fs.existsSync(distSwPath)) {
+          let swContent = fs.readFileSync(distSwPath, 'utf8');
+          swContent = swContent.replace(
+            /const CACHE_VERSION = ['"][^'"]+['"];/,
+            `const CACHE_VERSION = 'v${getPkgVersion()}-${commitHash}-${versionData.version}';`
+          );
+          fs.writeFileSync(distSwPath, swContent);
+        }
       }
     }
   };

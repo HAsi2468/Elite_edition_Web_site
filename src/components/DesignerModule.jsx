@@ -1447,7 +1447,7 @@ export default function DesignerModule({ currentUser, isAdmin = false, onNavigat
             <form onSubmit={handleSubmitTask} style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
               
               {/* Row 1: Date & Priority */}
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.85rem' }}>
+              <div className="responsive-form-grid" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.85rem' }}>
                 <div>
                   <label style={{ fontSize: '0.72rem', fontWeight: 700, color: '#334155', textTransform: 'uppercase', display: 'block', marginBottom: '0.3rem' }}>
                     Entry Date <span style={{ color: '#ef4444' }}>*</span>

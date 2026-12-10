@@ -4242,7 +4242,7 @@ export default function FusingDepartment() {
               })()}
               
               {/* Fresh Output MTR & Total Fabric Used formula box */}
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem' }}>
+              <div className="responsive-form-grid" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem' }}>
                 
                 {/* 1. Fresh Output (Net Usable MTR) */}
                 <div>
@@ -4294,7 +4294,7 @@ export default function FusingDepartment() {
                   <span style={{ background: 'rgba(239, 68, 68, 0.25)', color: '#ffffff', border: '1px solid rgba(248, 113, 113, 0.45)', padding: '2px 10px', borderRadius: '6px' }}>Total Wastage: <b>{calculatedWastageMtr} Mtr</b></span>
                 </div>
                 
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: '0.85rem' }}>
+                <div className="responsive-form-grid" style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: '0.85rem' }}>
                   <div>
                     <label style={{ fontSize: '0.72rem', fontWeight: 800, color: '#fca5a5', marginBottom: '0.2rem', display: 'block' }}>1. Fabric Fault (Mtr)</label>
                     <input
@@ -4351,7 +4351,7 @@ export default function FusingDepartment() {
               </div>
 
               {/* Butter Paper Specs */}
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.85rem' }}>
+              <div className="responsive-form-grid" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.85rem' }}>
                 <div>
                   <label style={{ display: 'block', fontSize: '0.74rem', fontWeight: 800, color: '#c084fc', marginBottom: '0.25rem', textTransform: 'uppercase' }}>
                     Butter Paper Used?
@@ -4386,7 +4386,7 @@ export default function FusingDepartment() {
               </div>
 
               {/* Machine Specs: Panna, Temp, Speed, Status */}
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '0.75rem' }}>
+              <div className="responsive-form-grid" style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '0.75rem' }}>
                 <div>
                   <label style={{ display: 'block', fontSize: '0.72rem', fontWeight: 800, color: '#cbd5e1', marginBottom: '0.25rem', textTransform: 'uppercase' }}>Panna</label>
                   <select
@@ -4442,7 +4442,7 @@ export default function FusingDepartment() {
               </div>
 
               {/* Operator Name & Remarks */}
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.85rem' }}>
+              <div className="responsive-form-grid" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.85rem' }}>
                 <div>
                   <label style={{ display: 'block', fontSize: '0.74rem', fontWeight: 800, color: '#cbd5e1', marginBottom: '0.25rem', textTransform: 'uppercase' }}>Operator Name</label>
                   <input
@@ -4868,7 +4868,7 @@ export default function FusingDepartment() {
               </button>
             </div>
 
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem' }}>
+            <div className="responsive-form-grid" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem' }}>
               <div>
                 <label style={{ display: 'block', fontSize: '0.75rem', fontWeight: 800, color: '#cbd5e1', marginBottom: '0.3rem' }}>INWARD DATE *</label>
                 <input
@@ -4892,7 +4892,7 @@ export default function FusingDepartment() {
               </div>
             </div>
 
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem' }}>
+            <div className="responsive-form-grid" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem' }}>
               <div>
                 <label style={{ display: 'block', fontSize: '0.75rem', fontWeight: 800, color: '#cbd5e1', marginBottom: '0.3rem' }}>NO. OF ROLLS *</label>
                 <input

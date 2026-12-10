@@ -2518,7 +2518,7 @@ export function OrderTrackingStepper({ ord, compact = false }) {
         }} />
 
         {/* 5 Stages Grid */}
-        <div style={{
+        <div className="keep-grid-cols" style={{
           display: 'grid',
           gridTemplateColumns: 'repeat(5, 1fr)',
           position: 'relative',
