@@ -827,7 +827,7 @@ export default function JobPrintingLog() {
         limit: 1000,
         department: 'digital_print',
         skipStats: 'true',
-        select: '_id,jobNo,party,designNo,designName,fabric,panna,pass,totalMtr,consumption,printMtr,pendingPrintMtr,printStatus,status,createdBy,createdByName'
+        select: '_id jobNo party designNo designName fabric panna pass totalMtr consumption printMtr pendingPrintMtr printStatus machineName fusingStatus freshMtr fusingMtr deliveryStatus deliveredMtr status createdBy createdByName'
       });
       if (res.data) setJobCards(res.data);
     } catch (err) {
@@ -998,10 +998,11 @@ export default function JobPrintingLog() {
       }));
       setShowJobSuggestions(false);
       const stage = resolveJobCardStageInfo(matched);
+      const printedNum = parseFloat(String(matched.printMtr || 0).replace(/[^\d.]/g, '')) || 0;
       triggerPushNotification(
         stage.isPrintDone ? 'ℹ️ Already Printed' : '🖨️ QR Job Loaded',
         stage.isPrintDone
-          ? `Job #${matched.jobNo} already has Printing Done (${matched.printMtr || 0} mtr).`
+          ? `Job #${matched.jobNo} already has Printing Done (${printedNum} mtr).`
           : `Job #${matched.jobNo} (${matched.party || '—'}) ready — enter meters & press Enter.`,
         stage.isPrintDone ? 'warning' : 'success'
       );
@@ -2648,19 +2649,25 @@ export default function JobPrintingLog() {
                 <div style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '0.8rem', fontWeight: 700 }}>
                   <Flame size={16} color="#fbbf24" />
                   <span>
-                    Job #{selectedJob.jobNo} already has <strong>Printing Done</strong> ({selectedJob.printMtr || selectedJobStats?.printedMtr || 0} mtr). Ready for Fusing!
+                    Job #{selectedJob.jobNo} already has <strong>Printing Done</strong> ({parseFloat(String(selectedJob.printMtr || selectedJobStats?.printedMtr || 0).replace(/[^\d.]/g, '')) || 0} mtr). Ready for Fusing!
                   </span>
                 </div>
                 <button
                   type="button"
-                  onClick={() => dispatchErpDeepLink({
-                    moduleKey: 'fusing_log',
-                    action: 'prefill_job',
-                    jobNo: selectedJob.jobNo,
-                    recordRef: selectedJob.jobNo,
-                    docId: selectedJob._id,
-                    doc: selectedJob
-                  })}
+                  onClick={() => {
+                    dispatchErpDeepLink({
+                      tab: 'jobcards_fusing_log',
+                      department: 'digital_print',
+                      companyEntity: 'Elite Digital Prints',
+                      moduleKey: 'fusing_log',
+                      action: 'prefill_job',
+                      jobNo: selectedJob.jobNo,
+                      recordRef: selectedJob.jobNo,
+                      docId: selectedJob._id,
+                      doc: selectedJob
+                    });
+                    window.location.hash = `#fusing?qrJob=${encodeURIComponent(selectedJob.jobNo)}`;
+                  }}
                   style={{
                     display: 'inline-flex',
                     alignItems: 'center',

@@ -2612,19 +2612,25 @@ export default function FusingDepartment() {
                     color: '#34d399'
                   }}>
                     <span style={{ fontSize: '0.78rem', fontWeight: 700 }}>
-                      ✓ Job #{activeCard.jobNo} already has <strong>Fusing Done</strong> ({activeCard.freshMtr || activeCard.fusingMtr || 0}m). Ready for Dispatch Challan!
+                      ✓ Job #{activeCard.jobNo} already has <strong>Fusing Done</strong> ({parseFloat(String(activeCard.freshMtr || activeCard.fusingMtr || 0).replace(/[^\d.]/g, '')) || 0}m). Ready for Dispatch Challan!
                     </span>
                     <button
                       type="button"
-                      onClick={() => dispatchErpDeepLink({
-                        moduleKey: 'fabric',
-                        docType: 'challan',
-                        action: 'open_challan',
-                        jobNo: activeCard.jobNo,
-                        recordRef: activeCard.jobNo,
-                        docId: activeCard._id,
-                        doc: activeCard
-                      })}
+                      onClick={() => {
+                        dispatchErpDeepLink({
+                          tab: 'jobcards_fabric',
+                          department: 'digital_print',
+                          companyEntity: 'Elite Digital Prints',
+                          moduleKey: 'fabric',
+                          docType: 'challan',
+                          action: 'open_challan',
+                          jobNo: activeCard.jobNo,
+                          recordRef: activeCard.jobNo,
+                          docId: activeCard._id,
+                          doc: activeCard
+                        });
+                        window.location.hash = `#fabric?qrJob=${encodeURIComponent(activeCard.jobNo)}&qrAction=challan`;
+                      }}
                       style={{
                         display: 'inline-flex',
                         alignItems: 'center',
