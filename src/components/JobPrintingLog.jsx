@@ -2319,10 +2319,10 @@ export default function JobPrintingLog() {
       {/* ── 2. NEW PRINTING ENTRY FORM (Visible when activeView === 'log') ── */}
       {activeView === 'log' && (
         <>
-        <div className="responsive-form-grid" style={{ display: 'grid', gridTemplateColumns: selectedJob ? 'minmax(0, 1.4fr) minmax(0, 1fr)' : '1fr', gap: '1.25rem' }}>
+        <div className="responsive-form-grid" style={{ display: 'grid', gridTemplateColumns: isMobileScreen ? 'minmax(0, 1fr)' : (selectedJob ? 'minmax(0, 1.4fr) minmax(0, 1fr)' : 'minmax(0, 1fr)'), gap: isMobileScreen ? '0.9rem' : '1.25rem' }}>
 
         {/* Entry Form */}
-        <div className="glass-panel" style={{ padding: '1.25rem', borderLeft: `4px solid ${editingLogId ? '#f59e0b' : '#38bdf8'}` }}>
+        <div className="glass-panel" style={{ padding: isMobileScreen ? '0.9rem' : '1.25rem', minWidth: 0, borderLeft: `4px solid ${editingLogId ? '#f59e0b' : '#38bdf8'}` }}>
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '1rem', flexWrap: 'wrap', gap: '0.5rem' }}>
             <div style={{ fontSize: '0.9rem', fontWeight: 800, color: editingLogId ? '#f59e0b' : '#38bdf8', textTransform: 'uppercase', display: 'flex', alignItems: 'center', gap: '6px' }}>
               {editingLogId ? <Edit2 size={16} /> : <PlusCircle size={16} />}
@@ -2487,10 +2487,10 @@ export default function JobPrintingLog() {
           <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '0.85rem' }}>
 
             {/* ── LINE 1: DATE, SHIFT, JOB TYPE ── */}
-            <div className="responsive-form-grid" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 2.2fr', gap: '0.75rem' }}>
+            <div style={{ display: 'grid', gridTemplateColumns: isMobileScreen ? 'minmax(0, 1fr) minmax(0, 1fr)' : '1fr 1fr 2.2fr', gap: '0.75rem' }}>
 
               {/* Date */}
-              <div>
+              <div style={{ minWidth: 0 }}>
                 <label style={labelStyle}>DATE <span style={{ color: '#ef4444' }}>*</span></label>
                 <input
                   type="date"
@@ -2502,7 +2502,7 @@ export default function JobPrintingLog() {
               </div>
 
               {/* Shift */}
-              <div>
+              <div style={{ minWidth: 0 }}>
                 <label style={labelStyle}>SHIFT <span style={{ color: '#ef4444' }}>*</span></label>
                 <select value={form.shift} onChange={e => setForm(f => ({ ...f, shift: e.target.value }))} style={inputStyle}>
                   <option value="Morning">Morning</option>
@@ -2511,11 +2511,13 @@ export default function JobPrintingLog() {
               </div>
 
               {/* Jobcard Type / Selection (QR Scan + Live Suggestions Dropdown) */}
-              <div style={{ position: 'relative' }}>
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.3rem', gap: '6px' }}>
+              <div style={{ position: 'relative', minWidth: 0, gridColumn: isMobileScreen ? '1 / -1' : undefined }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.3rem', gap: '6px', flexWrap: 'wrap' }}>
                   <label style={{ ...labelStyle, marginBottom: 0 }}>JOB TYPE / JOBCARD NO. <span style={{ color: '#ef4444' }}>*</span></label>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                    <span style={{ fontSize: '0.66rem', color: '#64748b', fontWeight: 700 }}>USB/QR Ready</span>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexShrink: 0 }}>
+                    {!isMobileScreen && (
+                      <span style={{ fontSize: '0.66rem', color: '#64748b', fontWeight: 700 }}>USB/QR Ready</span>
+                    )}
                     <button
                       type="button"
                       onClick={() => window.dispatchEvent(new CustomEvent('elite-open-smart-qr-scanner', { detail: { preferredModule: 'printing_log' } }))}
@@ -2523,18 +2525,19 @@ export default function JobPrintingLog() {
                         display: 'inline-flex',
                         alignItems: 'center',
                         gap: '4px',
-                        padding: '2px 8px',
+                        padding: isMobileScreen ? '4px 10px' : '2px 8px',
                         borderRadius: '6px',
                         border: '1px solid rgba(56, 189, 248, 0.45)',
                         background: 'rgba(14, 165, 233, 0.14)',
                         color: '#38bdf8',
-                        fontSize: '0.7rem',
+                        fontSize: '0.72rem',
                         fontWeight: 800,
-                        cursor: 'pointer'
+                        cursor: 'pointer',
+                        whiteSpace: 'nowrap'
                       }}
                       title="Scan Job Card QR via Camera or Scanner"
                     >
-                      <QrCode size={12} /> Scan QR
+                      <QrCode size={12} aria-hidden="true" /> Scan QR
                     </button>
                   </div>
                 </div>
@@ -2688,8 +2691,8 @@ export default function JobPrintingLog() {
             )}
 
             {/* ── LINE 2: PRINTING MACHINE, PASS, METERS PRINTED ── */}
-            <div className="responsive-form-grid" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1.2fr', gap: '0.75rem' }}>
-              <div>
+            <div style={{ display: 'grid', gridTemplateColumns: isMobileScreen ? 'minmax(0, 1fr) minmax(0, 1fr)' : '1fr 1fr 1.2fr', gap: '0.75rem' }}>
+              <div style={{ minWidth: 0 }}>
                 <label style={labelStyle}>PRINTING MACHINE <span style={{ color: '#ef4444' }}>*</span></label>
                 <select
                   value={form.machineName}
@@ -2708,7 +2711,7 @@ export default function JobPrintingLog() {
                 </select>
               </div>
 
-              <div>
+              <div style={{ minWidth: 0 }}>
                 <label style={labelStyle}>PASS</label>
                 <select
                   value={form.pass}
@@ -2723,7 +2726,7 @@ export default function JobPrintingLog() {
                 </select>
               </div>
 
-              <div>
+              <div style={{ minWidth: 0, gridColumn: isMobileScreen ? '1 / -1' : undefined }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.25rem', gap: '4px', flexWrap: 'wrap' }}>
                   <label style={{ ...labelStyle, marginBottom: 0 }}>METERS PRINTED (MTR) <span style={{ color: '#ef4444' }}>*</span></label>
                   <div style={{ display: 'flex', gap: '4px', flexWrap: 'wrap' }}>
@@ -2861,17 +2864,17 @@ export default function JobPrintingLog() {
 
         {/* Selected Job Card Status Card (Completion & Pending Indicator) */}
         {selectedJob && selectedJobStats && (
-          <div className="glass-panel" style={{ padding: '1.25rem', display: 'flex', flexDirection: 'column', gap: '0.85rem', background: 'rgba(56,189,248,0.02)', borderLeft: `4px solid ${selectedJobStats.statusColor}` }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+          <div className="glass-panel" style={{ padding: isMobileScreen ? '0.9rem' : '1.25rem', minWidth: 0, display: 'flex', flexDirection: 'column', gap: '0.85rem', background: 'rgba(56,189,248,0.02)', borderLeft: `4px solid ${selectedJobStats.statusColor}` }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '6px' }}>
               <div style={{ fontSize: '0.85rem', fontWeight: 800, color: selectedJobStats.statusColor, textTransform: 'uppercase', display: 'flex', alignItems: 'center', gap: '6px' }}>
-                <Activity size={16} /> Completion Status
+                <Activity size={16} aria-hidden="true" /> Completion Status
               </div>
               <span style={{ fontSize: '0.75rem', fontWeight: 800, color: 'var(--text-primary)' }}>#{selectedJob.jobNo}</span>
             </div>
 
             {/* Large Progress Indicator Badge */}
             <div style={{ padding: '0.85rem 1rem', background: 'rgba(255,255,255,0.03)', borderRadius: 8, border: '1px solid var(--border-light)' }}>
-              <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.78rem', marginBottom: '0.4rem', fontWeight: 700 }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '4px', fontSize: '0.78rem', marginBottom: '0.4rem', fontWeight: 700 }}>
                 <span style={{ color: 'var(--text-muted)' }}>Progress: <strong style={{ color: 'var(--text-primary)' }}>{selectedJobStats?.progressPct || 0}%</strong></span>
                 <span style={{ color: selectedJobStats?.statusColor || 'var(--text-primary)' }}>{selectedJobStats?.statusText || ''}</span>
               </div>
@@ -2891,7 +2894,7 @@ export default function JobPrintingLog() {
             </div>
 
             {/* Field Details */}
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.5rem', fontSize: '0.82rem' }}>
+            <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) minmax(0, 1fr)', gap: '0.5rem', fontSize: '0.82rem', overflowWrap: 'anywhere' }}>
               <div><span style={{ color: 'var(--text-muted)' }}>Party:</span> <strong style={{ color: 'var(--text-primary)' }}>{selectedJob?.party || 'Standard Client'}</strong></div>
               <div><span style={{ color: 'var(--text-muted)' }}>Fabric:</span> <strong style={{ color: 'var(--text-primary)' }}>{selectedJob?.fabric || '—'}</strong></div>
               <div><span style={{ color: 'var(--text-muted)' }}>Design:</span> <strong style={{ color: 'var(--primary)' }}>{cleanDesignNameString(selectedJob?.designName || selectedJob?.designNo || '') || '—'}</strong></div>
