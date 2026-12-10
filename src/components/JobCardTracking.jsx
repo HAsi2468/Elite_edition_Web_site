@@ -193,8 +193,21 @@ export default function JobCardTracking({ onPreview }) {
 
   useEffect(() => {
     fetchCards(false, 1);
-    const interval = setInterval(() => fetchCards(true, 1), 30000);
-    const handleDataRefresh = () => fetchCards(true, 1);
+    const interval = setInterval(() => {
+      if (typeof document !== 'undefined' && document.hidden) return;
+      fetchCards(true, 1);
+    }, 60000);
+    const TRACK_ENTITIES = new Set(['all', 'multi', 'jobcards', 'job', 'jobcard', 'fusing', 'fabric', 'invoice', 'delivery']);
+    const handleDataRefresh = (e) => {
+      const d = e?.detail;
+      const src = typeof d === 'string' ? d : (d?.entity || d?.source);
+      if (src && !TRACK_ENTITIES.has(String(src).toLowerCase())) return;
+      if (d?.payload && typeof d.payload === 'object' && (d.payload._id || d.payload.id)) {
+        const pid = String(d.payload._id || d.payload.id);
+        setCards(prev => prev.map(c => (String(c._id || c.id) === pid ? { ...c, ...d.payload } : c)));
+      }
+      fetchCards(true, 1);
+    };
     window.addEventListener('elite-data-refresh', handleDataRefresh);
     return () => {
       clearInterval(interval);
@@ -287,7 +300,7 @@ export default function JobCardTracking({ onPreview }) {
       const res = await api.syncFusingFromDelivery();
       alert(res.message || `Successfully synced ${res.updatedCount || 0} job cards!`);
       await fetchCards(false, page);
-      window.dispatchEvent(new Event('elite-data-refresh'));
+      window.dispatchEvent(new CustomEvent('elite-data-refresh', { detail: { source: 'jobcards', entity: 'job' } }));
     } catch (err) {
       alert(`Sync failed: ${err.message}`);
     } finally {
