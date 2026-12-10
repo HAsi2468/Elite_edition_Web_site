@@ -1232,7 +1232,26 @@ export default function App() {
   const prevTabForHistoryRef = useRef(activeTab);
   const lastMobileExitSwipeRef = useRef(0);
   const isPoppingHistoryTabRef = useRef(false);
+  const lastKnownHashRef = useRef(typeof window !== 'undefined' ? window.location.hash : '');
   const [showExitSwipeHint, setShowExitSwipeHint] = useState(false);
+
+  const syncHashWithoutPopstate = (targetHash) => {
+    if (typeof window === 'undefined' || !targetHash) return;
+    lastKnownHashRef.current = targetHash;
+    const currentState = window.history.state;
+    const isMobileOrPwaNow =
+      window.innerWidth <= 1024 ||
+      window.matchMedia?.('(display-mode: standalone)')?.matches ||
+      window.navigator?.standalone === true;
+    const nextState = currentState && typeof currentState === 'object'
+      ? currentState
+      : (isMobileOrPwaNow ? { eliteAppGuard: true } : null);
+    try {
+      window.history.replaceState(nextState, '', targetHash);
+    } catch (_) {
+      window.location.hash = targetHash;
+    }
+  };
 
   useEffect(() => {
     const prev = prevTabForHistoryRef.current;
@@ -1264,6 +1283,16 @@ export default function App() {
     }
 
     const handlePopState = (e) => {
+      // Programmatic window.location.hash assignments emit a synthetic popstate (state: null)
+      // with a changed hash; never mistake them for a hardware/swipe Back press.
+      if (window.location.hash !== lastKnownHashRef.current) {
+        lastKnownHashRef.current = window.location.hash;
+        if (isMobileOrPwa() && !e.state?.eliteAppGuard) {
+          try { window.history.replaceState({ eliteAppGuard: true }, '', window.location.href); } catch (_) { }
+        }
+        return;
+      }
+
       // If an open chat room inside Communication is being closed by Back, NEVER leave Communication
       if (
         window.__eliteChatRoomOpen ||
@@ -1427,7 +1456,9 @@ export default function App() {
         const targetHash = getCanonicalHashForTab(activeTab, queryString);
         const currentRoute = resolveActiveRoute(window.location.hash);
         if (currentRoute.tab !== activeTab) {
-          window.history.replaceState(null, '', targetHash);
+          syncHashWithoutPopstate(targetHash);
+        } else {
+          lastKnownHashRef.current = window.location.hash;
         }
       }
       if (typeof document !== 'undefined') {
@@ -1636,6 +1667,7 @@ export default function App() {
 
   useEffect(() => {
     const handleHashChange = () => {
+      lastKnownHashRef.current = window.location.hash;
       const route = resolveActiveRoute(window.location.hash);
       window.__ELITE_ROUTER_QUERY = route.query;
       window.dispatchEvent(new CustomEvent('elite-route-change', { detail: route }));
@@ -1780,7 +1812,7 @@ export default function App() {
 
     setActiveTab(target);
     if (typeof window !== 'undefined' && target !== 'no-access') {
-      window.location.hash = getCanonicalHashForTab(target);
+      syncHashWithoutPopstate(getCanonicalHashForTab(target));
     }
   };
 
@@ -1891,7 +1923,7 @@ export default function App() {
     if (typeof window !== 'undefined') {
       const canonical = getCanonicalHashForTab(tab);
       if (canonical) {
-        window.location.hash = canonical;
+        syncHashWithoutPopstate(canonical);
       }
     }
   };
@@ -1945,9 +1977,11 @@ export default function App() {
     } else if (dept === 'exedp') {
       nextTab = 'exedp_invoices';
     }
+    mobileTabHistoryRef.current = [];
+    prevTabForHistoryRef.current = nextTab;
     setActiveTab(nextTab);
     if (typeof window !== 'undefined' && nextTab && nextTab !== 'no-access') {
-      window.history.replaceState(null, '', getCanonicalHashForTab(nextTab));
+      syncHashWithoutPopstate(getCanonicalHashForTab(nextTab));
     }
   };
 
