@@ -117,8 +117,12 @@
     <script>
       (function () {
         try {
-          var t = localStorage.getItem('elite_erp_theme') || 'dark';
-          if (t !== 'light' && t !== 'dark') t = 'dark';
+          var isManual = localStorage.getItem('elite_erp_theme_manual') === '1';
+          var saved = localStorage.getItem('elite_erp_theme');
+          var sysDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+          var t = isManual && (saved === 'light' || saved === 'dark')
+            ? saved
+            : (sysDark ? 'dark' : (saved === 'light' ? 'light' : 'dark'));
           document.documentElement.setAttribute('data-theme', t);
           document.documentElement.style.colorScheme = t;
           if (t === 'light') {
