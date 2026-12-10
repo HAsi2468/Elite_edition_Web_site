@@ -1289,7 +1289,7 @@ export default function JobPrintingLog() {
     setForm(prev => ({ ...prev, shift: getAutoShift() }));
   }, [form.date]);
 
-  // Find matching Job Card helper (supports full QR verification URLs & Job No.)
+  // Find exact matching Job Card helper (supports full QR verification URLs & exact Job No. / digits)
   const findMatchingJob = (val) => {
     if (!val) return null;
     const direct = findJobCardByScan(jobCards, val);
@@ -1305,7 +1305,6 @@ export default function JobPrintingLog() {
 
       if (jNo === clean) return true;
       if (digitsOnly && jDigits === digitsOnly) return true;
-      if (jNo.includes(clean)) return true;
       return false;
     });
   };
@@ -1346,17 +1345,18 @@ export default function JobPrintingLog() {
     return { targetMtr, printedMtr, remainingMtr, progressPct, statusText, statusColor };
   };
 
-  // Handle Job Selection Change
-  const handleJobSelect = (val) => {
+  // Handle Job Selection Change (never overwrite user keystrokes unless commitMatched=true or full QR URL)
+  const handleJobSelect = (val, commitMatched = false) => {
+    const isQrUrl = String(val || '').includes('/verify/jobcard/');
     const extracted = extractJobCardIdentifierFromScan(val);
-    const displayVal = String(val || '').includes('/verify/jobcard/') ? extracted : val;
+    const displayVal = isQrUrl ? extracted : val;
     const matched = findMatchingJob(val);
 
     if (matched) {
       setSelectedJob(matched);
       setForm(prev => ({
         ...prev,
-        jobNo: matched.jobNo || displayVal,
+        jobNo: (commitMatched || isQrUrl) ? (matched.jobNo || displayVal) : displayVal,
         jobCardId: matched._id,
         pass: matched.pass || prev.pass,
         machineName: prev.machineName || matched.machineName || ''
@@ -2589,7 +2589,7 @@ export default function JobPrintingLog() {
                         <div
                           key={c._id || c.jobNo}
                           onMouseDown={() => {
-                            handleJobSelect(c.jobNo);
+                            handleJobSelect(c.jobNo, true);
                             setShowJobSuggestions(false);
                             setTimeout(() => metersInputRef.current?.focus(), 80);
                           }}
