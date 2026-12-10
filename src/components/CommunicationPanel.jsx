@@ -8777,7 +8777,9 @@ export default function CommunicationPanel({ currentUser, onNavigateTab, initial
                                                   const cardData = msg.activityMeta.recordData;
                                                   const moduleLabel = msg.activityMeta.module === 'DesignerScreen'
                                                     ? '🎨 Designer Screen'
-                                                    : (isJobCard ? '📄 JOB CARD PDF' : `🃏 ${msg.activityMeta.module}`);
+                                                    : (msg.activityMeta.module === 'Printing' || msg.activityMeta.action === 'EDP_EXEC_SUMMARY_REPORT')
+                                                      ? '🖨️ Printing'
+                                                      : (isJobCard ? '📄 JOB CARD PDF' : `🃏 ${msg.activityMeta.module}`);
                                                   const refTitle = msg.activityMeta.recordRef
                                                     || (cardData?.pendingCount != null ? `${cardData.pendingCount} Open Sample Design(s)` : '');
 
