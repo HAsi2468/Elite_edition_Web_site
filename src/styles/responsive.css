@@ -183,10 +183,16 @@ html, body, #root {
   .modal-overlay > div:not(.printable-area):not(.print-a4-sheet),
   .modal-overlay > form,
   .modal-backdrop > div:not(.printable-area):not(.print-a4-sheet),
-  .modal-backdrop > form {
+  .modal-backdrop > form,
+  [role="dialog"]:not(.printable-area):not(.print-a4-sheet) {
     max-width: calc(100vw - 16px) !important;
     max-height: calc(100dvh - 24px) !important;
   }
+}
+
+.erp-token-wrap {
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
 }
 
 /* ---------- 5. Print (invoice / challan / work order) ---------- */

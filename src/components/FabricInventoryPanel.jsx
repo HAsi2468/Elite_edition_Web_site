@@ -634,7 +634,7 @@ export default function FabricInventoryPanel({ department, onNavigateToBilling, 
         const text = evt.target.result;
         const lines = text.split(/\r?\n/);
         if (lines.length < 2) {
-          alert('CSV file is empty.');
+          triggerEliteAlert('Import Warning', 'CSV file is empty.', 'warning');
           return;
         }
 
@@ -692,20 +692,20 @@ export default function FabricInventoryPanel({ department, onNavigateToBilling, 
         }
 
         if (rows.length === 0) {
-          alert('No valid rows found in CSV.');
+          triggerEliteAlert('Import Warning', 'No valid rows found in CSV.', 'warning');
           return;
         }
 
         setLoading(true);
         const res = await api.importFabricStock(rows);
         if (res.success) {
-          alert(res.message || 'Fabric stock imported successfully.');
+          triggerEliteAlert('Stock Imported', res.message || 'Fabric stock imported successfully.', 'success');
           fetchData();
         } else {
-          alert(res.error || 'Failed to import fabric stock.');
+          triggerEliteAlert('Import Failed', res.error || 'Failed to import fabric stock.', 'error');
         }
       } catch (err) {
-        alert('Error parsing CSV: ' + err.message);
+        triggerEliteAlert('CSV Parse Error', 'Error parsing CSV: ' + err.message, 'error');
       } finally {
         setLoading(false);
         if (fileInputRef.current) fileInputRef.current.value = '';
@@ -1262,16 +1262,16 @@ export default function FabricInventoryPanel({ department, onNavigateToBilling, 
   const handleTransferSubmit = async (e) => {
     e.preventDefault();
     if (!transferForm.sourceLotNo || !transferForm.destLotNo || !transferForm.qty) {
-      alert('Please select both Source Lot, Destination Lot, and enter Transfer Quantity.');
+      triggerEliteAlert('Validation Error', 'Please select both Source Lot, Destination Lot, and enter Transfer Quantity.', 'warning');
       return;
     }
     const transferQty = parseFloat(transferForm.qty);
     if (isNaN(transferQty) || transferQty <= 0) {
-      alert('Transfer quantity must be greater than 0.');
+      triggerEliteAlert('Validation Error', 'Transfer quantity must be greater than 0.', 'warning');
       return;
     }
     if (String(transferForm.sourceLotNo) === String(transferForm.destLotNo)) {
-      alert('Source Lot and Destination Lot must be different.');
+      triggerEliteAlert('Validation Error', 'Source Lot and Destination Lot must be different.', 'warning');
       return;
     }
 
@@ -1317,10 +1317,10 @@ export default function FabricInventoryPanel({ department, onNavigateToBilling, 
         triggerGlobalDataRefresh('fabric');
         fetchData();
       } else {
-        alert(res.error || 'Failed to create lot transfer');
+        triggerEliteAlert('Transfer Failed', res.error || 'Failed to create lot transfer', 'error');
       }
     } catch (err) {
-      alert('Error creating lot transfer: ' + err.message);
+      triggerEliteAlert('Transfer Error', 'Error creating lot transfer: ' + err.message, 'error');
     } finally {
       setLoading(false);
       isSubmittingChallanRef.current = false;
@@ -2385,7 +2385,7 @@ export default function FabricInventoryPanel({ department, onNavigateToBilling, 
       fetchData();
       fetchChallans();
     } catch (err) {
-      alert('Failed to delete challan: ' + err.message);
+      triggerEliteAlert('Delete Failed', 'Failed to delete challan: ' + err.message, 'error');
     }
   };
 
@@ -2393,7 +2393,7 @@ export default function FabricInventoryPanel({ department, onNavigateToBilling, 
     try {
       await api.downloadFabricChallanPdf(id, challanNo);
     } catch (err) {
-      alert('Failed to download PDF: ' + err.message);
+      triggerEliteAlert('Download Failed', 'Failed to download PDF: ' + err.message, 'error');
     }
   };
 
@@ -2404,7 +2404,7 @@ export default function FabricInventoryPanel({ department, onNavigateToBilling, 
     const alreadyBilled = challanList.filter(c => c && (c.status === 'INVOICED' || c.billingStatus === 'INVOICED' || c.isBilled || Boolean(c.invoiceNo)));
     if (alreadyBilled.length > 0) {
       const details = alreadyBilled.map(c => `EDP-${c.challanNo}${c.invoiceNo ? ` (Invoice #${c.invoiceNo})` : ''}`).join(', ');
-      alert(`⚠️ Cannot generate bill: The following challan(s) are already billed:\n${details}\n\nA delivery challan cannot be billed a 2nd time.`);
+      triggerEliteAlert('Already Billed', `Cannot generate bill: The following challan(s) are already billed:\n${details}\n\nA delivery challan cannot be billed a 2nd time.`, 'warning');
       return;
     }
     if (onNavigateToBilling) {
@@ -2521,14 +2521,21 @@ export default function FabricInventoryPanel({ department, onNavigateToBilling, 
         const invNo = res.data?.invoiceNo || '';
         triggerPushNotification('🧾 Tax Bill Created', `Invoice ${invNo} generated for Challan #EDP-${ch.challanNo} (Total: ₹${grandTotal.toLocaleString('en-IN')})!`, 'success');
         triggerGlobalDataRefresh('billing');
-        if (window.confirm(`✅ Tax Bill "${invNo}" created successfully for ₹${grandTotal.toLocaleString('en-IN')}!\n\nWould you like to open Billing & Invoicing to view/print it?`)) {
+        const openBilling = await triggerEliteConfirm({
+          title: 'Tax Bill Created',
+          message: `Tax Bill "${invNo}" created successfully for ₹${grandTotal.toLocaleString('en-IN')}.\n\nOpen Billing & Invoicing to view/print it?`,
+          confirmText: 'Open Billing',
+          cancelText: 'Stay Here',
+          type: 'success'
+        });
+        if (openBilling) {
           window.dispatchEvent(new CustomEvent('elite-navigate-tab', { detail: 'billing' }));
         }
       } else {
-        alert(res?.error || 'Failed to create bill');
+        triggerEliteAlert('Billing Error', res?.error || 'Failed to create bill', 'error');
       }
     } catch (err) {
-      alert('Error creating bill: ' + (err.message || err));
+      triggerEliteAlert('Billing Error', 'Error creating bill: ' + (err.message || err), 'error');
     }
   };
 

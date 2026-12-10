@@ -89,10 +89,10 @@
   --entity-code:       'EDP';
   --entity-name:       'Elite Digital Print';
 
-  /* Brand & Action Blues */
-  --primary:        #3b82f6;
-  --primary-hover:  #2563eb;
-  --primary-dark:   #1d4ed8;
+  /* Brand & Action Blues (WCAG AA >= 4.5:1 with #ffffff) */
+  --primary:        #2563eb;
+  --primary-hover:  #1d4ed8;
+  --primary-dark:   #1e40af;
   --primary-subtle: rgba(59, 130, 246, 0.16);
   --primary-light:  rgba(59, 130, 246, 0.22);
   --primary-glow:   rgba(56, 189, 248, 0.25);

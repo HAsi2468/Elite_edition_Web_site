@@ -1927,7 +1927,7 @@ export default function ScanAndPackScreen({ currentUser }) {
           : '(All Scans)';
 
         return (
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(210px, 1fr))', gap: '1rem' }}>
+          <div className="glass-scroll-track">
             
             {/* Metric 1: Dispatched Today */}
             <div className="glass-panel" style={{ padding: '1rem', borderLeft: '4px solid #0ea5e9', display: 'flex', flexDirection: 'column', gap: '0.3rem' }}>

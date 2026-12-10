@@ -864,7 +864,7 @@ export default function EliteBillingDepartment({
   const handleDirectSaveItemToCatalog = async (index) => {
     const it = (purchaseForm.items || [])[index] || (calculatedPurchase?.items || [])[index];
     if (!it || !it.itemName || !it.itemName.trim()) {
-      alert('Please enter an item name before saving to Item Master.');
+      triggerEliteAlert('Validation Warning', 'Please enter an item name before saving to Item Master.', 'warning');
       return;
     }
     const cleanName = it.itemName.trim();
@@ -1399,7 +1399,7 @@ export default function EliteBillingDepartment({
       } catch (err) {
         console.error('Error saving contra voucher:', err);
         const errMsg = err.response?.data?.error || err.response?.data?.message || err.message || 'Failed to save contra voucher.';
-        alert(`⚠️ Save Failed: ${errMsg}`);
+        triggerEliteAlert('Save Failed', errMsg, 'error');
         setIsSavingPurchase(false);
         return;
       } finally {
@@ -1423,7 +1423,7 @@ export default function EliteBillingDepartment({
     }
 
     if (duplicatePurchaseMatch) {
-      alert(`⚠️ Duplicate Purchase Blocked: Purchase #${duplicatePurchaseMatch.purchaseNo} already exists for Vendor "${duplicatePurchaseMatch.vendorName || duplicatePurchaseMatch.vendor?.businessName || duplicatePurchaseMatch.vendor?.name}", Bill #${duplicatePurchaseMatch.billNo || 'N/A'} (Total: ₹${(Number(duplicatePurchaseMatch.grandTotal || duplicatePurchaseMatch.totalAmount || 0)).toFixed(2)} on ${duplicatePurchaseMatch.date ? new Date(duplicatePurchaseMatch.date).toLocaleDateString('en-GB') : 'N/A'}). Duplicate purchase bills are not permitted.`);
+      triggerEliteAlert('Duplicate Purchase Blocked', `Purchase #${duplicatePurchaseMatch.purchaseNo} already exists for Vendor "${duplicatePurchaseMatch.vendorName || duplicatePurchaseMatch.vendor?.businessName || duplicatePurchaseMatch.vendor?.name}", Bill #${duplicatePurchaseMatch.billNo || 'N/A'} (Total: ₹${(Number(duplicatePurchaseMatch.grandTotal || duplicatePurchaseMatch.totalAmount || 0)).toFixed(2)} on ${duplicatePurchaseMatch.date ? new Date(duplicatePurchaseMatch.date).toLocaleDateString('en-GB') : 'N/A'}). Duplicate purchase bills are not permitted.`, 'warning');
       return;
     }
     const vendorFinalName = purchaseForm.vendor?.businessName || purchaseForm.vendor?.name || purchaseForm.vendorName;
@@ -4833,7 +4833,7 @@ export default function EliteBillingDepartment({
       await loadData();
       triggerPushNotification('🗑️ Invoice Deleted', `Invoice "${invNo}" deleted successfully.`, 'info');
     } catch (err) {
-      alert(err.message || 'Failed to delete invoice');
+      triggerEliteAlert('Delete Failed', err.message || 'Failed to delete invoice', 'error');
     }
   };
 
@@ -4841,7 +4841,7 @@ export default function EliteBillingDepartment({
   const handleSavePayment = async () => {
     const numAmt = parseFloat(payAmount);
     if (!payAmount || isNaN(numAmt) || numAmt <= 0) {
-      alert('Please enter a valid payment amount greater than zero.');
+      triggerEliteAlert('Validation Error', 'Please enter a valid payment amount greater than zero.', 'warning');
       return;
     }
     // BUG-063: Prevent overpayment beyond outstanding balance due
@@ -4851,7 +4851,7 @@ export default function EliteBillingDepartment({
           : Math.max(0, parseFloat(((paymentModalInvoice.grandTotal || 0) - (paymentModalInvoice.paidAmount || 0)).toFixed(2))))
       : 0;
     if (numAmt > maxDue + 0.01) {
-      alert(`Payment amount (₹${numAmt.toFixed(2)}) cannot exceed outstanding balance due (₹${maxDue.toFixed(2)}). Overpayment is not permitted.`);
+      triggerEliteAlert('Overpayment Blocked', `Payment amount (₹${numAmt.toFixed(2)}) cannot exceed outstanding balance due (₹${maxDue.toFixed(2)}). Overpayment is not permitted.`, 'warning');
       return;
     }
     setSubmittingPay(true);
@@ -4862,14 +4862,14 @@ export default function EliteBillingDepartment({
         referenceNo: payRef,
         notes: payNotes
       });
-      alert('Payment recorded successfully!');
+      triggerPushNotification('Payment Recorded', 'Payment recorded successfully!', 'success');
       setPaymentModalInvoice(null);
       setPayAmount('');
       setPayRef('');
       setPayNotes('');
       await loadData();
     } catch (err) {
-      alert(err.message || 'Failed to record payment');
+      triggerEliteAlert('Payment Error', err.message || 'Failed to record payment', 'error');
     } finally {
       setSubmittingPay(false);
     }

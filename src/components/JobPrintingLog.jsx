@@ -508,7 +508,7 @@ export default function JobPrintingLog() {
       });
 
       if (inwardPayload.length === 0 && outwardPayload.length === 0) {
-        alert('Please enter at least one Inward or Outward Ink (in Liters) or Paper Roll quantity.');
+        triggerEliteAlert('Validation Warning', 'Please enter at least one Inward or Outward Ink (in Liters) or Paper Roll quantity.', 'warning');
         return;
       }
 
@@ -544,7 +544,7 @@ export default function JobPrintingLog() {
 
       setShowRawMaterialModal(false);
     } catch (err) {
-      alert(err.message || 'Failed to save raw material entry.');
+      triggerEliteAlert('Save Failed', err.message || 'Failed to save raw material entry.', 'error');
     } finally {
       setRawMaterialSubmitting(false);
     }
@@ -1593,7 +1593,7 @@ export default function JobPrintingLog() {
         setViewingJobHistory(res.jobCard);
       }
     } catch (err) {
-      alert(err.message || 'Failed to load Job Card history.');
+      triggerEliteAlert('History Error', err.message || 'Failed to load Job Card history.', 'error');
     } finally {
       setLoadingHistory(false);
     }
@@ -2762,6 +2762,7 @@ export default function JobPrintingLog() {
                 <input
                   ref={metersInputRef}
                   type="number"
+                  inputMode="decimal"
                   step="0.01"
                   min="0.01"
                   value={form.meters}
@@ -3963,7 +3964,7 @@ export default function JobPrintingLog() {
                                 }
                               );
                             } catch (err) {
-                              alert(err.message || 'Failed to download report PDF.');
+                              triggerEliteAlert('Download Failed', err.message || 'Failed to download report PDF.', 'error');
                             }
                           }}
                           className="btn-secondary"
@@ -4409,7 +4410,7 @@ export default function JobPrintingLog() {
                     );
                     setShowReportModal(false);
                   } catch (err) {
-                    alert(err.message || 'Failed to download report.');
+                    triggerEliteAlert('Download Failed', err.message || 'Failed to download report.', 'error');
                   } finally {
                     setReportLoadingPdf(false);
                   }
@@ -4845,7 +4846,7 @@ export default function JobPrintingLog() {
                           }
                         );
                       } catch (err) {
-                        alert(err.message || 'Failed to download report PDF.');
+                        triggerEliteAlert('Download Failed', err.message || 'Failed to download report PDF.', 'error');
                       } finally {
                         setPreviewLoadingPdf(false);
                       }

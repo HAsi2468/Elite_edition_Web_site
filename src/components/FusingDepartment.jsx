@@ -2540,6 +2540,7 @@ export default function FusingDepartment() {
                   <input
                     ref={freshMtrInputRef}
                     type="number"
+                    inputMode="decimal"
                     min="0"
                     step="0.25"
                     required
@@ -2739,6 +2740,7 @@ export default function FusingDepartment() {
                     </div>
                     <input
                       type="number"
+                      inputMode="decimal"
                       min="0"
                       step="0.25"
                       placeholder="0.00"
@@ -2787,6 +2789,7 @@ export default function FusingDepartment() {
                     </div>
                     <input
                       type="number"
+                      inputMode="decimal"
                       min="0"
                       step="0.25"
                       placeholder="0.00"
@@ -2835,6 +2838,7 @@ export default function FusingDepartment() {
                     </div>
                     <input
                       type="number"
+                      inputMode="decimal"
                       min="0"
                       step="0.25"
                       placeholder="0.00"
@@ -2883,6 +2887,7 @@ export default function FusingDepartment() {
                     </div>
                     <input
                       type="number"
+                      inputMode="decimal"
                       min="0"
                       step="0.25"
                       placeholder="0.00"

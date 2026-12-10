@@ -1406,9 +1406,16 @@ export default function App() {
     if (!isAuthenticated) {
       if (typeof document !== 'undefined') {
         const hash = String(window.location.hash || '').toLowerCase();
-        document.title = hash.includes('client')
+        document.title = (isClientPortalMode || hash.includes('client'))
           ? 'Client Login · Elite Edition ERP'
           : 'Sign In · Elite Edition ERP';
+      }
+      return;
+    }
+
+    if (isClientPortalMode) {
+      if (typeof document !== 'undefined') {
+        document.title = 'Client Portal · Elite Edition ERP';
       }
       return;
     }
@@ -1433,7 +1440,7 @@ export default function App() {
         document.title = `${unreadPrefix}${titleLabel} · Elite Edition ERP`;
       }
     }
-  }, [isAuthenticated, activeTab, chatUnreadCount]);
+  }, [isAuthenticated, isClientPortalMode, activeTab, chatUnreadCount]);
 
   useEffect(() => {
     if (activeDepartment) {

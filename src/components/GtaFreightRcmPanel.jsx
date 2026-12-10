@@ -574,7 +574,7 @@ export default function GtaFreightRcmPanel({
       </div>
 
       {/* ── 4 KPI METRIC CARDS ── */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: '0.85rem' }}>
+      <div className="glass-scroll-track">
         {/* 1. Total Freight */}
         <div className="glass-panel" style={{ padding: '0.85rem 1rem', borderRadius: '12px', background: '#ffffff', border: '1px solid #e2e8f0', boxShadow: '0 2px 8px rgba(0,0,0,0.03)', display: 'flex', flexDirection: 'column', gap: '0.35rem' }}>
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>

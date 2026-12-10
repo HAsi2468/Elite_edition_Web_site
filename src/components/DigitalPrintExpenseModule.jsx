@@ -2139,8 +2139,8 @@ export default function DigitalPrintExpenseModule({ autoOpenCreate = false, onMo
                 </div>
               </div>
 
-              {/* 4 Metrics Grid (Opening, Cash IN, Cash OUT, Closing) */}
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, minmax(0, 1fr))', gap: '0.45rem' }}>
+              {/* 4 Metrics Horizontal Track (Opening, Cash IN, Cash OUT, Closing) */}
+              <div className="glass-scroll-track" style={{ gap: '0.45rem', paddingBottom: '4px' }}>
                 {/* 1. Opening */}
                 <div style={{ padding: '0.55rem 0.5rem', borderRadius: '10px', background: 'rgba(255,255,255,0.06)', border: '1px solid rgba(255,255,255,0.14)', display: 'flex', flexDirection: 'column', justifyContent: 'space-between', minWidth: 0, overflow: 'hidden' }}>
                   <span style={{ fontSize: '0.66rem', fontWeight: 800, color: 'rgba(255,255,255,0.7)', textTransform: 'uppercase', letterSpacing: '0.03em', whiteSpace: 'nowrap' }}>
@@ -2259,8 +2259,8 @@ export default function DigitalPrintExpenseModule({ autoOpenCreate = false, onMo
                     </div>
                   </div>
 
-                  {/* 4 Metrics Grid (Opening, Cash IN, Cash OUT, Closing) */}
-                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, minmax(0, 1fr))', gap: '0.45rem' }}>
+                  {/* 4 Metrics Horizontal Track (Opening, Cash IN, Cash OUT, Closing) */}
+                  <div className="glass-scroll-track" style={{ gap: '0.45rem', paddingBottom: '4px' }}>
                     {/* 1. Opening */}
                     <div style={{ padding: '0.55rem 0.5rem', borderRadius: '10px', background: 'rgba(255,255,255,0.06)', border: '1px solid rgba(255,255,255,0.14)', display: 'flex', flexDirection: 'column', justifyContent: 'space-between', minWidth: 0, overflow: 'hidden' }}>
                       <span style={{ fontSize: '0.66rem', fontWeight: 800, color: 'rgba(255,255,255,0.7)', textTransform: 'uppercase', letterSpacing: '0.03em', whiteSpace: 'nowrap' }}>
