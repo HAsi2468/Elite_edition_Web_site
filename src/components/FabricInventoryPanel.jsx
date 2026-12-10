@@ -11,6 +11,11 @@ import {
   peekBillingDeepLink,
   clearBillingDeepLink,
 } from '../utils/billingDeepLink';
+import {
+  ERP_DEEPLINK_EVENT,
+  peekErpDeepLink,
+  clearErpDeepLink,
+} from '../utils/erpDeepLink';
 import { matchSearchQuery } from '../utils/searchUtils';
 import { cleanDesignNameString } from '../utils/designUtils';
 import { triggerEliteAlert, triggerEliteConfirm } from './EliteModalDialog';
@@ -211,6 +216,8 @@ export default function FabricInventoryPanel({ department, onNavigateToBilling, 
   const [challanDeleteTarget, setChallanDeleteTarget] = useState(null);
   const [viewChallanModal, setViewChallanModal] = useState(null);
 
+  const [pendingQrChallanJob, setPendingQrChallanJob] = useState('');
+
   useEffect(() => {
     const applyDeepLink = (dl) => {
       if (!dl || (dl.docType !== 'challan' && dl.moduleKey !== 'fabric')) return;
@@ -218,20 +225,40 @@ export default function FabricInventoryPanel({ department, onNavigateToBilling, 
       setChallanDatePreset('all');
       setChallanDateStart('');
       setChallanDateEnd('');
-      if (dl.docNumber || dl.recordRef) {
+      if (dl.action === 'open_challan' && (dl.jobNo || dl.recordRef)) {
+        const targetJob = String(dl.jobNo || dl.recordRef).trim();
+        if (dl.doc && dl.doc._id) {
+          setInProgressJobCards(prev => (prev.some(c => c._id === dl.doc._id) ? prev : [dl.doc, ...prev]));
+        }
+        setIsChallanOpen(true);
+        setPendingQrChallanJob(targetJob);
+      } else if (dl.docNumber || dl.recordRef) {
         setChallanSearch(String(dl.docNumber || dl.recordRef).replace(/^Challan\s*#/i, '').trim());
       }
-      if (dl.doc && dl.doc._id) {
+      if (dl.doc && dl.doc._id && dl.action !== 'open_challan') {
         setViewChallanModal(dl.doc);
       }
-      clearBillingDeepLink(dl.docId || dl.docNumber || dl.recordRef);
+      clearBillingDeepLink(dl.docId || dl.docNumber || dl.recordRef || dl.jobNo);
+      clearErpDeepLink(dl.docId || dl.docNumber || dl.recordRef || dl.jobNo);
     };
-    const pending = peekBillingDeepLink();
+    const pending = peekBillingDeepLink() || peekErpDeepLink('fabric');
     if (pending) applyDeepLink(pending);
-    const onDeepLink = (e) => applyDeepLink(e?.detail || peekBillingDeepLink());
+    const onDeepLink = (e) => applyDeepLink(e?.detail || peekBillingDeepLink() || peekErpDeepLink('fabric'));
     window.addEventListener(BILLING_DEEPLINK_EVENT, onDeepLink);
-    return () => window.removeEventListener(BILLING_DEEPLINK_EVENT, onDeepLink);
+    window.addEventListener(ERP_DEEPLINK_EVENT, onDeepLink);
+    return () => {
+      window.removeEventListener(BILLING_DEEPLINK_EVENT, onDeepLink);
+      window.removeEventListener(ERP_DEEPLINK_EVENT, onDeepLink);
+    };
   }, []);
+
+  useEffect(() => {
+    if (!pendingQrChallanJob || !isChallanOpen) return;
+    if (inProgressJobCards.length === 0) return;
+    const jobToFill = pendingQrChallanJob;
+    setPendingQrChallanJob('');
+    handleChallanJobChange(jobToFill);
+  }, [pendingQrChallanJob, isChallanOpen, inProgressJobCards.length]);
   const [selectedChallanMap, setSelectedChallanMap] = useState({});
   const selectedChallanIds = Object.keys(selectedChallanMap);
   const [availableLots, setAvailableLots] = useState([]);
@@ -1088,7 +1115,7 @@ export default function FabricInventoryPanel({ department, onNavigateToBilling, 
 
   // On-demand loader: ensure active job cards are loaded whenever Outward/Challan modals are opened
   useEffect(() => {
-    if ((isInwardOpen || isOutwardOpen || isChallanOpen || activeTab === 'challans') && inProgressJobCards.length === 0) {
+    if ((isInwardOpen || isOutwardOpen || isChallanOpen || activeTab === 'challan' || activeTab === 'challans') && inProgressJobCards.length === 0) {
       fetchActiveJobCards();
     }
   }, [isInwardOpen, isOutwardOpen, isChallanOpen, activeTab, inProgressJobCards.length]);

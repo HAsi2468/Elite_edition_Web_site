@@ -93,6 +93,7 @@ import LiquidGlassInteractionEngine from './components/common/LiquidGlassInterac
 import MobileGestureEngine from './components/common/MobileGestureEngine';
 import ToggleSwitch from './components/common/ToggleSwitch';
 import SpotlightCommandPalette from './components/common/SpotlightCommandPalette';
+const SmartJobQrScannerModal = lazyWithRetry(() => import('./components/SmartJobQrScannerModal'));
 import { webPushClient } from './services/webPushClient';
 import { matchSkuOrBrandCode } from './utils/skuHelper';
 import { COMPANIES, getCompanyById } from './config/companiesConfig';
@@ -149,7 +150,8 @@ import {
   HelpCircle,
   Sun,
   Moon,
-  Crown
+  Crown,
+  QrCode
 } from 'lucide-react';
 
 import NotificationToastContainer, { triggerPushNotification, triggerGlobalDataRefresh, requestNotificationPermission, NotificationHistoryDrawer, getNotificationHistory } from './components/NotificationToast';
@@ -613,6 +615,59 @@ export default function App() {
     if ((search.get('view') === 'jobcard' || hash.includes('jobcard_view')) && jcId) {
       window.location.replace(`/verify/jobcard/${encodeURIComponent(jcId)}`);
     }
+  }, []);
+
+  const [showSmartQrModal, setShowSmartQrModal] = useState(false);
+  const [smartQrInitialCode, setSmartQrInitialCode] = useState('');
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const applyQrParamsFromLocation = () => {
+      const hashStr = window.location.hash || '';
+      const qIdx = hashStr.indexOf('?');
+      const hashQuery = qIdx >= 0 ? hashStr.slice(qIdx + 1) : '';
+      const params = new URLSearchParams(hashQuery || window.location.search || '');
+      const qrScan = params.get('qrScan');
+      const qrJob = params.get('qrJob');
+      const qrAction = params.get('qrAction');
+      if (qrScan) {
+        setSmartQrInitialCode(String(qrScan).trim());
+        setShowSmartQrModal(true);
+      } else if (qrJob) {
+        const cleanTab = hashStr.replace(/^#/, '').split('?')[0].toLowerCase();
+        const modKey = cleanTab.includes('fusing')
+          ? 'fusing_log'
+          : cleanTab.includes('fabric')
+            ? 'fabric'
+            : (cleanTab.includes('tracking') || cleanTab.includes('jobcard'))
+              ? 'jobcards'
+              : 'printing_log';
+        dispatchErpDeepLink({
+          tab: activeTabRef.current,
+          department: 'digital_print',
+          companyEntity: 'Elite Digital Prints',
+          moduleKey: modKey,
+          action: qrAction || (modKey === 'fabric' ? 'open_challan' : 'qr_stage_route'),
+          recordRef: String(qrJob).trim(),
+          jobNo: String(qrJob).trim(),
+          docNumber: String(qrJob).trim(),
+          autoFocus: true,
+        });
+      }
+    };
+    const timer = setTimeout(applyQrParamsFromLocation, 250);
+    const onOpenQrEvent = (e) => {
+      const initCode = e?.detail?.initialCode || '';
+      setSmartQrInitialCode(initCode);
+      setShowSmartQrModal(true);
+    };
+    window.addEventListener('hashchange', applyQrParamsFromLocation);
+    window.addEventListener('elite-open-smart-qr-scanner', onOpenQrEvent);
+    return () => {
+      clearTimeout(timer);
+      window.removeEventListener('hashchange', applyQrParamsFromLocation);
+      window.removeEventListener('elite-open-smart-qr-scanner', onOpenQrEvent);
+    };
   }, []);
 
   const [activeTab, setActiveTab] = useState(initialNav.tab);
@@ -3619,6 +3674,35 @@ export default function App() {
 
               <button
                 type="button"
+                onClick={() => {
+                  setSmartQrInitialCode('');
+                  setShowSmartQrModal(true);
+                }}
+                className="btn-icon"
+                title="Scan Job Card QR"
+                aria-label="Scan Job Card QR"
+                style={{
+                  minWidth: '36px',
+                  minHeight: '36px',
+                  width: '36px',
+                  height: '36px',
+                  padding: '6px',
+                  borderRadius: '8px',
+                  border: '1px solid rgba(56, 189, 248, 0.45)',
+                  background: 'rgba(14, 165, 233, 0.14)',
+                  color: '#38bdf8',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  cursor: 'pointer',
+                  flexShrink: 0
+                }}
+              >
+                <QrCode size={16} aria-hidden="true" />
+              </button>
+
+              <button
+                type="button"
                 onClick={() => setShowNotificationDrawer(true)}
                 className="btn-icon"
                 title="Notifications & Alerts"
@@ -4012,6 +4096,36 @@ export default function App() {
 
               {/* What's New Feature Changelog Drawer */}
               <ChangelogDrawer />
+
+              <button
+                type="button"
+                onClick={() => {
+                  setSmartQrInitialCode('');
+                  setShowSmartQrModal(true);
+                }}
+                className="btn-secondary"
+                title="Scan Job Card QR (Auto-detect stage)"
+                aria-label="Scan Job Card QR"
+                style={{
+                  minHeight: '38px',
+                  height: '38px',
+                  padding: '0 10px',
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  gap: '6px',
+                  borderRadius: '8px',
+                  fontSize: '0.78rem',
+                  fontWeight: 700,
+                  border: '1px solid rgba(56, 189, 248, 0.45)',
+                  background: 'rgba(14, 165, 233, 0.12)',
+                  color: '#0284c7',
+                  cursor: 'pointer'
+                }}
+              >
+                <QrCode size={15} style={{ flexShrink: 0 }} />
+                <span>Scan QR</span>
+              </button>
 
               <button
                 type="button"
@@ -6108,6 +6222,20 @@ export default function App() {
         items={items}
         parties={parties}
       />
+
+      {showSmartQrModal && (
+        <Suspense fallback={null}>
+          <SmartJobQrScannerModal
+            isOpen={showSmartQrModal}
+            initialCode={smartQrInitialCode}
+            onClose={() => {
+              setShowSmartQrModal(false);
+              setSmartQrInitialCode('');
+            }}
+            onNavigateTab={(tab, dept) => handleNavClick(tab, dept)}
+          />
+        </Suspense>
+      )}
 
       {/* Live Centered Admin System Notice Modal */}
       {adminBroadcastBanner && (
