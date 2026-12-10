@@ -1925,26 +1925,29 @@ export default function App() {
     // Keep catalogItems & parties cached across company switches to avoid re-fetching 10,000+ records
     setSales([]);
     triggerGlobalDataRefresh('company-switch');
+    let nextTab = 'dashboard';
     if (dept === 'digital_print') {
-      const firstTab = getFirstJobCardsTab();
-      setActiveTab(firstTab);
+      nextTab = getFirstJobCardsTab();
     } else if (dept === 'stitching') {
-      setActiveTab('es_dashboard');
+      nextTab = 'es_dashboard';
     } else if (dept === 'elite_edition') {
-      setActiveTab('ee_dashboard');
+      nextTab = 'ee_dashboard';
     } else if (dept === 'elite_fabtex') {
-      setActiveTab('ef_dashboard');
+      nextTab = 'ef_dashboard';
     } else if (dept === 'sobise') {
-      setActiveTab('so_dashboard');
+      nextTab = 'so_dashboard';
     } else if (dept === 'ethno_wear') {
-      setActiveTab('ew_invoices');
+      nextTab = 'ew_invoices';
     } else if (dept === 'yamunaji') {
-      setActiveTab(getFirstYJTab());
+      nextTab = getFirstYJTab();
     } else if (dept === 'elite_online') {
-      const firstTab = getFirstOnlineTab();
-      setActiveTab(firstTab);
+      nextTab = getFirstOnlineTab();
     } else if (dept === 'exedp') {
-      setActiveTab('exedp_invoices');
+      nextTab = 'exedp_invoices';
+    }
+    setActiveTab(nextTab);
+    if (typeof window !== 'undefined' && nextTab && nextTab !== 'no-access') {
+      window.history.replaceState(null, '', getCanonicalHashForTab(nextTab));
     }
   };
 
@@ -4580,7 +4583,7 @@ export default function App() {
                       <button
                         key={mod.id}
                         onClick={() => {
-                          setActiveTab(mod.id);
+                          handleNavClick(mod.id);
                           setMobileMenuOpen(false);
                         }}
                         className={`mobile-drawer-item ${isActive ? 'active' : ''}`}
@@ -6175,7 +6178,7 @@ export default function App() {
           activeDepartment={activeDepartment}
           activeTab={activeTab}
           onSelectTab={(tab) => {
-            setActiveTab(tab);
+            handleNavClick(tab);
             setMobileMenuOpen(false);
           }}
           onOpenMenu={() => setMobileMenuOpen(true)}
