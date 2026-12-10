@@ -1921,17 +1921,17 @@ export default function DigitalPrintExpenseModule({ autoOpenCreate = false, onMo
         <>
           {/* Summary KPI Cards - Horizontally Scrollable Ledger Cards Row */}
           {/* ── Structured Balance Cards Header with Left/Right Scroll Controls ── */}
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '0.15rem', padding: '0 2px' }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '0.55rem', flexWrap: 'wrap' }}>
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '0.5rem', marginBottom: '0.15rem', padding: '0 2px', maxWidth: '100%' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '0.55rem', flexWrap: 'wrap', minWidth: 0, maxWidth: '100%' }}>
               <span style={{ fontSize: '0.72rem', fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.05em', color: 'var(--text-muted, #64748b)' }}>
                 Financial Ledgers &amp; Bank Accounts
               </span>
-              <span style={{ fontSize: '0.65rem', fontWeight: 700, padding: '1px 8px', borderRadius: '12px', background: 'rgba(99,102,241,0.08)', color: '#6366f1', border: '1px solid rgba(99,102,241,0.2)' }}>
+              <span style={{ fontSize: '0.65rem', fontWeight: 700, padding: '2px 8px', borderRadius: '12px', background: 'rgba(99,102,241,0.08)', color: '#6366f1', border: '1px solid rgba(99,102,241,0.2)', maxWidth: '100%', overflowWrap: 'anywhere' }}>
                 Cash in Hand{effectiveBanks.length > 0 ? ` • ${effectiveBanks.join(' • ')}` : ''}
               </span>
             </div>
 
-            <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', flexWrap: 'wrap', maxWidth: '100%' }}>
               <button
                 type="button"
                 onClick={() => {

@@ -3343,10 +3343,10 @@ export default function App() {
                   height: '34px',
                   minHeight: '34px',
                   maxHeight: '34px',
-                  maxWidth: '125px',
+                  maxWidth: isMobile ? '90px' : '125px',
                   padding: '4px 8px',
                   fontSize: '0.80rem',
-                  fontWeight: 600,
+                  fontWeight: 700,
                   display: 'inline-flex',
                   alignItems: 'center',
                   gap: '4px',
@@ -3355,16 +3355,16 @@ export default function App() {
                   whiteSpace: 'nowrap',
                   overflow: 'hidden'
                 }}
-                title="Switch company"
+                title={activeComp?.name ? `Switch company (${activeComp.name})` : 'Switch company'}
                 type="button"
               >
                 <span style={{
                   overflow: 'hidden',
                   textOverflow: 'ellipsis',
                   whiteSpace: 'nowrap',
-                  maxWidth: '95px'
+                  maxWidth: isMobile ? '64px' : '95px'
                 }}>
-                  {activeTab === 'task_management' ? 'Tasks' : isCommActive ? 'Chat' : (activeComp?.shortName || activeComp?.code || (activeComp?.name ? activeComp.name.replace('Elite ', '') : 'Company'))}
+                  {activeTab === 'task_management' ? 'Tasks' : isCommActive ? 'Chat' : (activeComp?.code || activeComp?.shortName || (activeComp?.name ? activeComp.name.replace('Elite ', '') : 'Company'))}
                 </span>
                 <span style={{ fontSize: '0.65rem', color: 'var(--text-muted)', flexShrink: 0 }}>▾</span>
               </button>
@@ -3551,7 +3551,7 @@ export default function App() {
 
         <div style={styles.headerRight} className="header-right-wrap">
           {isMobile ? (
-            <div style={{ display: 'flex', alignItems: 'center', gap: '5px', position: 'relative', flexShrink: 0 }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '4px', position: 'relative', flexShrink: 0, flexWrap: 'wrap', justifyContent: 'flex-end', maxWidth: '100%' }}>
               <OfflineSyncBadge />
               {hasCommunicationAccess && (
                 <button
@@ -3561,11 +3561,11 @@ export default function App() {
                   title="Team Chat"
                   aria-label="Team Chat"
                   style={{
-                    minWidth: '34px',
-                    minHeight: '34px',
-                    width: '34px',
-                    height: '34px',
-                    padding: '6px',
+                    minWidth: '32px',
+                    minHeight: '32px',
+                    width: '32px',
+                    height: '32px',
+                    padding: '5px',
                     borderRadius: '8px',
                     border: (activeTab === 'communication' || activeTab === 'workspace') ? '1px solid #2563eb' : '1px solid #e2e8f0',
                     background: (activeTab === 'communication' || activeTab === 'workspace') ? '#eff6ff' : 'var(--bg-card, #ffffff)',
@@ -3578,7 +3578,7 @@ export default function App() {
                     flexShrink: 0
                   }}
                 >
-                  <MessageSquare size={16} />
+                  <MessageSquare size={15} />
                   {chatUnreadCount > 0 && (
                     <span style={{
                       position: 'absolute',
@@ -3609,11 +3609,11 @@ export default function App() {
                   title="Task Manager"
                   aria-label="Task Manager"
                   style={{
-                    minWidth: '34px',
-                    minHeight: '34px',
-                    width: '34px',
-                    height: '34px',
-                    padding: '6px',
+                    minWidth: '32px',
+                    minHeight: '32px',
+                    width: '32px',
+                    height: '32px',
+                    padding: '5px',
                     borderRadius: '8px',
                     border: activeTab === 'task_management' ? '1px solid #2563eb' : '1px solid #e2e8f0',
                     background: activeTab === 'task_management' ? '#eff6ff' : 'var(--bg-card, #ffffff)',
@@ -3625,7 +3625,7 @@ export default function App() {
                     flexShrink: 0
                   }}
                 >
-                  <CheckSquare size={16} />
+                  <CheckSquare size={15} />
                 </button>
               )}
               <button
@@ -3635,11 +3635,11 @@ export default function App() {
                 title="Quick Actions"
                 aria-label="Quick Actions"
                 style={{
-                  minWidth: '36px',
-                  minHeight: '36px',
-                  width: '36px',
-                  height: '36px',
-                  padding: '6px',
+                  minWidth: '32px',
+                  minHeight: '32px',
+                  width: '32px',
+                  height: '32px',
+                  padding: '5px',
                   borderRadius: '8px',
                   border: '1px solid var(--primary-border, rgba(59, 130, 246, 0.4))',
                   background: 'var(--primary-subtle, rgba(59, 130, 246, 0.16))',
@@ -3651,7 +3651,7 @@ export default function App() {
                   flexShrink: 0
                 }}
               >
-                <Plus size={16} strokeWidth={2.5} aria-hidden="true" />
+                <Plus size={15} strokeWidth={2.5} aria-hidden="true" />
               </button>
               <button
                 type="button"
@@ -3660,11 +3660,11 @@ export default function App() {
                 title="Global Search"
                 aria-label="Global Search"
                 style={{
-                  minWidth: '36px',
-                  minHeight: '36px',
-                  width: '36px',
-                  height: '36px',
-                  padding: '6px',
+                  minWidth: '32px',
+                  minHeight: '32px',
+                  width: '32px',
+                  height: '32px',
+                  padding: '5px',
                   borderRadius: '8px',
                   border: '1px solid var(--border-color, rgba(148, 163, 184, 0.26))',
                   background: 'var(--bg-card, rgba(15, 23, 42, 0.78))',
@@ -3676,7 +3676,7 @@ export default function App() {
                   flexShrink: 0
                 }}
               >
-                <Search size={16} aria-hidden="true" />
+                <Search size={15} aria-hidden="true" />
               </button>
 
               <button
@@ -3689,11 +3689,11 @@ export default function App() {
                 title="Scan Job Card QR"
                 aria-label="Scan Job Card QR"
                 style={{
-                  minWidth: '36px',
-                  minHeight: '36px',
-                  width: '36px',
-                  height: '36px',
-                  padding: '6px',
+                  minWidth: '32px',
+                  minHeight: '32px',
+                  width: '32px',
+                  height: '32px',
+                  padding: '5px',
                   borderRadius: '8px',
                   border: '1px solid rgba(56, 189, 248, 0.45)',
                   background: 'rgba(14, 165, 233, 0.14)',
@@ -3705,7 +3705,7 @@ export default function App() {
                   flexShrink: 0
                 }}
               >
-                <QrCode size={16} aria-hidden="true" />
+                <QrCode size={15} aria-hidden="true" />
               </button>
 
               <button
@@ -3715,11 +3715,11 @@ export default function App() {
                 title="Notifications & Alerts"
                 aria-label="Notifications and Alerts"
                 style={{
-                  minWidth: '36px',
-                  minHeight: '36px',
-                  width: '36px',
-                  height: '36px',
-                  padding: '6px',
+                  minWidth: '32px',
+                  minHeight: '32px',
+                  width: '32px',
+                  height: '32px',
+                  padding: '5px',
                   borderRadius: '8px',
                   border: '1px solid var(--border-color, rgba(148, 163, 184, 0.26))',
                   background: 'var(--bg-card, rgba(15, 23, 42, 0.78))',
@@ -3732,7 +3732,7 @@ export default function App() {
                   flexShrink: 0
                 }}
               >
-                <Bell size={16} aria-hidden="true" />
+                <Bell size={15} aria-hidden="true" />
                 {unreadNotifCount > 0 && (
                   <span style={{
                     position: 'absolute',
@@ -3754,11 +3754,11 @@ export default function App() {
                 aria-label="More Actions"
                 aria-expanded={mobileHeaderMoreOpen}
                 style={{
-                  minWidth: '36px',
-                  minHeight: '36px',
-                  width: '36px',
-                  height: '36px',
-                  padding: '6px',
+                  minWidth: '32px',
+                  minHeight: '32px',
+                  width: '32px',
+                  height: '32px',
+                  padding: '5px',
                   borderRadius: '8px',
                   border: '1px solid var(--border-color, rgba(148, 163, 184, 0.26))',
                   background: mobileHeaderMoreOpen ? 'var(--bg-active, rgba(37, 99, 235, 0.22))' : 'var(--bg-card, rgba(15, 23, 42, 0.78))',
@@ -3770,7 +3770,7 @@ export default function App() {
                   flexShrink: 0
                 }}
               >
-                <MoreHorizontal size={16} aria-hidden="true" />
+                <MoreHorizontal size={15} aria-hidden="true" />
               </button>
 
               {mobileHeaderMoreOpen && (
